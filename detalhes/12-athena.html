@@ -1,0 +1,27 @@
+<p>SQL <b>serverless</b> sobre arquivos no S3, com o motor Trino e o Glue Data Catalog. Não há cluster. Você paga <b>pelo dado lido</b>, e por isso quase toda questão de custo no Athena tem a mesma resposta: ler menos.</p>
+<h3>Quanto custa uma consulta</h3><p>O preço de referência é US$ 5 por TB lido em várias regiões; confira a sua. Aplicando as proporções medidas em <a href="#fundamentos">Fundamentos</a> a uma tabela de 1 TB em CSV:</p>
+<table class=""><colgroup><col style="width:36%"><col style="width:20%"><col style="width:20%"><col style="width:24%"></colgroup><thead><tr><th>Como os dados estão</th><th>Lido por consulta</th><th>Custo por consulta</th><th>1.000 consultas por mês</th></tr></thead><tbody><tr><td>CSV</td><td>1 TB</td><td>US$ 5,00</td><td>US$ 5.000,00</td></tr><tr><td>Parquet, só as colunas usadas</td><td>47 GB</td><td>US$ 0,24</td><td>US$ 235,56</td></tr><tr><td>Parquet, colunas e partição do dia</td><td>3,0 GB</td><td>US$ 0,015</td><td>US$ 14,81</td></tr></tbody></table>
+<p>A proporção muda conforme a largura da tabela e a compressão. A ordem de grandeza é o que importa.</p>
+<h3>CTAS: converter e particionar com SQL</h3><p class="cc">Cada CTAS ou <code>INSERT</code> grava no máximo 100 partições de uma vez. Para mais, repita em blocos.</p>
+<pre><span class="k">CREATE</span> <span class="k">TABLE</span> ouro.vendas
+<span class="k">WITH</span> (format = <span class="s">&#x27;PARQUET&#x27;</span>, write_compression = <span class="s">&#x27;SNAPPY&#x27;</span>,
+      external_location = <span class="s">&#x27;s3://meu-lake/ouro/vendas/&#x27;</span>,
+      partitioned_by = ARRAY[<span class="s">&#x27;dia&#x27;</span>])
+<span class="k">AS</span> <span class="k">SELECT</span> pedido_id, uf, valor, dia <span class="k">FROM</span> bronze.vendas_csv;   <span class="c">-- partição por último
+</span>
+<span class="k">INSERT</span> <span class="k">INTO</span> ouro.vendas
+<span class="k">SELECT</span> pedido_id, uf, valor, dia <span class="k">FROM</span> bronze.vendas_csv <span class="k">WHERE</span> dia = <span class="s">&#x27;2027-02-01&#x27;</span>;</pre>
+<h3>Projeção de partições</h3><p>Com milhares de partições, só perguntar ao catálogo quais existem já demora. Na projeção, o Athena <b>calcula</b> os caminhos a partir de uma regra.</p>
+<pre><span class="k">CREATE</span> <span class="k">EXTERNAL</span> <span class="k">TABLE</span> logs (ip string, rota string, status int)
+PARTITIONED <span class="k">BY</span> (dia string)
+STORED <span class="k">AS</span> PARQUET <span class="k">LOCATION</span> <span class="s">&#x27;s3://meu-lake/logs/&#x27;</span>
+TBLPROPERTIES (
+  <span class="s">&#x27;projection.enabled&#x27;</span> = <span class="s">&#x27;true&#x27;</span>,
+  <span class="s">&#x27;projection.dia.type&#x27;</span> = <span class="s">&#x27;date&#x27;</span>,
+  <span class="s">&#x27;projection.dia.range&#x27;</span> = <span class="s">&#x27;2026-01-01,NOW&#x27;</span>,
+  <span class="s">&#x27;projection.dia.format&#x27;</span> = <span class="s">&#x27;yyyy-MM-dd&#x27;</span>,
+  <span class="s">&#x27;storage.location.template&#x27;</span> = <span class="s">&#x27;s3://meu-lake/logs/dia=${dia}/&#x27;</span>);</pre>
+<p><b>Cuidado:</b> sempre filtre pela coluna projetada. Sem filtro, o Athena tenta todos os valores possíveis, e cada um vira uma listagem no S3.</p>
+<h3>Workgroups</h3><ul><li>Separam equipes: cada uma com seu histórico, local de resultado, criptografia e permissões.</li><li><b>Limite por consulta</b> cancela a que ler mais que o permitido. <b>Limite do grupo</b> dispara alarme pelo CloudWatch.</li><li><b>Reutilização de resultado</b> devolve a resposta anterior sem ler de novo, se os dados aceitam algum atraso.</li><li><b>Capacidade provisionada</b> reserva DPUs para cargas que não podem esperar.</li></ul>
+<h3>Outras capacidades</h3><table class=""><colgroup><col style="width:32%"><col style="width:68%"></colgroup><thead><tr><th>Recurso</th><th>Uso</th></tr></thead><tbody><tr><td>Consulta federada</td><td>Lê DynamoDB, RDS, Redshift e outros por conectores que rodam em Lambda</td></tr><tr><td>Notebooks com Apache Spark</td><td>Explorar com PySpark sem montar cluster</td></tr><tr><td>Views</td><td>Guardam a consulta, não o resultado. <code>CREATE VIEW</code> não economiza leitura</td></tr><tr><td><code>EXPLAIN ANALYZE</code></td><td>Mostra dados lidos em cada etapa</td></tr><tr><td><code>UNLOAD</code></td><td>Grava o resultado em Parquet, ORC, Avro ou JSON</td></tr></tbody></table>
+<h3>Diagnóstico rápido</h3><table class=""><colgroup><col style="width:24%"><col style="width:36%"><col style="width:40%"></colgroup><thead><tr><th>Sintoma</th><th>Causa provável</th><th>Correção</th></tr></thead><tbody><tr><td>Retorna zero linhas</td><td>Partição não registrada</td><td>Adicionar a partição ou usar projeção</td></tr><tr><td><code>HIVE_BAD_DATA</code></td><td>Tipo da tabela diferente do arquivo</td><td>Corrigir o schema ou reconverter</td></tr><tr><td><code>Access Denied</code></td><td>Falta permissão em uma das camadas</td><td>Conferir IAM, bucket, KMS, Lake Formation e local do resultado</td></tr><tr><td><code>SlowDown</code></td><td>Muitos arquivos pequenos no mesmo prefixo</td><td>Compactar e repartir prefixos</td></tr><tr><td>Lento com poucas linhas</td><td>Milhares de arquivos pequenos</td><td>Compactar para 128 MB ou mais</td></tr></tbody></table>

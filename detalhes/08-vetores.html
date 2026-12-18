@@ -1,0 +1,23 @@
+<p>Um <b>embedding</b> transforma texto ou imagem em uma lista de números. Conteúdos com sentido parecido ficam próximos. Assim, “como cancelo meu plano?” encontra o documento “encerramento de assinatura” mesmo sem palavras em comum. Esse assunto entrou no guia da prova em dezembro de 2025.</p>
+<p>O <b>Amazon Bedrock</b> dá acesso a modelos por API. As <b>bases de conhecimento</b> (Knowledge Bases) cuidam da linha de cima inteira: leem a origem, dividem em pedaços, geram vetores e gravam no banco escolhido.</p>
+<h3>Índices vetoriais</h3><table class=""><colgroup><col style="width:32%"><col style="width:34%"><col style="width:34%"></colgroup><thead><tr><th></th><th>IVF (no pgvector, IVFFlat)</th><th>HNSW</th></tr></thead><tbody><tr><td>Ideia</td><td>Agrupa vetores em listas e varre as mais próximas</td><td>Navega por vizinhos em camadas</td></tr><tr><td>Precisão e velocidade de busca</td><td>Boa</td><td>Melhor, em geral</td></tr><tr><td>Memória e tempo de criação</td><td>Menores</td><td>Maiores</td></tr><tr><td>Dados novos</td><td>Perde qualidade; convém recriar</td><td>Aceita inclusão contínua</td></tr><tr><td>Precisa de dados antes de criar</td><td>Sim, para achar os centros</td><td>Não</td></tr></tbody></table>
+<p class="cc">Aurora PostgreSQL com pgvector.</p>
+<pre><span class="k">CREATE</span> EXTENSION <span class="k">IF</span> <span class="k">NOT</span> <span class="k">EXISTS</span> vector;
+<span class="k">CREATE</span> <span class="k">TABLE</span> trechos (id uuid <span class="k">PRIMARY</span> <span class="k">KEY</span>, texto text, embedding vector(1024));
+<span class="k">CREATE</span> <span class="k">INDEX</span> <span class="k">ON</span> trechos <span class="k">USING</span> hnsw (embedding vector_cosine_ops);
+
+<span class="k">SELECT</span> texto <span class="k">FROM</span> trechos <span class="k">ORDER</span> <span class="k">BY</span> embedding &lt;=&gt; $1 <span class="k">LIMIT</span> 5;   <span class="c">-- distância de cosseno
+</span></pre>
+<h3>Usar um modelo como etapa de ETL</h3><p class="cc">Texto livre vira coluna. Em volume alto, prefira a inferência em lote do Bedrock, que lê e grava no S3.</p>
+<pre><span class="k">import</span> boto3, json
+brt = boto3.client(<span class="s">&quot;</span><span class="s">bedrock-runtime</span><span class="s">&quot;</span>)
+
+<span class="k">def</span> classifica(reclamacao: str) -&gt; dict:
+    r = brt.converse(
+        modelId=MODELO,
+        system=[{<span class="s">&quot;</span><span class="s">text</span><span class="s">&quot;</span>: <span class="s">&quot;</span><span class="s">Responda só com JSON: </span><span class="s">{</span><span class="s">tema, urgencia de 1 a 5}.</span><span class="s">&quot;</span>}],
+        messages=[{<span class="s">&quot;</span><span class="s">role</span><span class="s">&quot;</span>: <span class="s">&quot;</span><span class="s">user</span><span class="s">&quot;</span>, <span class="s">&quot;</span><span class="s">content</span><span class="s">&quot;</span>: [{<span class="s">&quot;</span><span class="s">text</span><span class="s">&quot;</span>: reclamacao}]}],
+        inferenceConfig={<span class="s">&quot;</span><span class="s">temperature</span><span class="s">&quot;</span>: 0, <span class="s">&quot;</span><span class="s">maxTokens</span><span class="s">&quot;</span>: 100})
+    <span class="k">return</span> json.loads(r[<span class="s">&quot;</span><span class="s">output</span><span class="s">&quot;</span>][<span class="s">&quot;</span><span class="s">message</span><span class="s">&quot;</span>][<span class="s">&quot;</span><span class="s">content</span><span class="s">&quot;</span>][0][<span class="s">&quot;</span><span class="s">text</span><span class="s">&quot;</span>])</pre>
+<ul><li><b>Boas tarefas:</b> classificar texto, extrair campos de documentos, resumir, traduzir.</li><li><b>Cuidados:</b> valide o JSON, guarde a resposta bruta e retire dados pessoais antes de enviar.</li><li><b>Não use</b> modelo para o que uma regra ou expressão regular resolve: é mais caro e menos previsível.</li></ul>
+<table class=""><colgroup><col style="width:28%"><col style="width:72%"></colgroup><thead><tr><th>Serviço</th><th>Papel</th></tr></thead><tbody><tr><td>Amazon Bedrock</td><td>Modelos, bases de conhecimento e agentes por API</td></tr><tr><td>Amazon Kendra</td><td>Busca corporativa pronta, com conectores</td></tr><tr><td>Amazon Q</td><td>Assistente da AWS, que também gera código e SQL</td></tr><tr><td>MemoryDB</td><td>Busca vetorial em memória, com a menor latência</td></tr></tbody></table>

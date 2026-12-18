@@ -1,0 +1,33 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+<meta charset="utf-8">
+<title>AWS Data Engineer visual</title>
+<meta name="claude:search" content="Site de estudo em português para a certificação AWS Data Engineer Associate (DEA-C01), com 24 temas. Cada tema tem uma página com fluxogramas e exemplos desenhados, uma aba com os detalhes técnicos e código, e uma aba de revisão com situações de prova. A página inicial mostra o que estudar no dia e o calendário até a prova. Visual limpo em preto e branco, com busca e marcação de temas estudados. Também chamado de guia visual, resumo ou apostila.">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<style>
+{{fontes}}
+{{estilo}}
+</style>
+</head>
+<body>
+{{setas}}
+<header class="topo"><a href="#hoje">AWS Data Engineer</a><button type="button" id="abrebusca" aria-label="Buscar">{{ic_lupa}}</button><button type="button" id="abremenu" aria-label="Abrir menu" aria-expanded="false"><svg class="ic" viewBox="0 0 24 24" aria-hidden="true"><path d="M4 8h16M4 16h16"/></svg></button></header>
+<aside class="lateral" id="lateral">
+<a class="nome" href="#hoje">AWS Data Engineer</a>
+<div class="busca">{{ic_lupa}}<input id="busca" type="search" placeholder="Buscar em tudo" aria-label="Buscar em todos os temas" autocomplete="off" spellcheck="false"></div>
+<nav id="menu" aria-label="Temas">{{menu}}</nav>
+<nav id="achados" class="achados" aria-label="Resultado da busca" hidden></nav>
+</aside>
+<div class="veu" id="veu"></div>
+<main>
+{{inicio}}
+{{calendario}}
+{{temas}}
+</main>
+<script type="application/json" id="cronograma">{{cronograma}}</script>
+<script>
+{{app}}
+</script>
+</body>
+</html>

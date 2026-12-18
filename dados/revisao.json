@@ -1,0 +1,1297 @@
+{
+ "fundamentos": {
+  "titulo": "Fundamentos: formatos, partições e modos de processar",
+  "dia": "6 e 7/jan",
+  "topicos": "1.1.11, 1.1.12, 1.2.6, 1.2.9, 1.4.10, 1.4.11, 2.4.2, 2.4.5, 3.4.4",
+  "prova": [
+   [
+    "Consultas leem poucas colunas de uma tabela larga no S3",
+    "Converter para Parquet",
+    "O motor lê só as colunas pedidas"
+   ],
+   [
+    "Arquivos <code>.csv.gz</code> de 10 GB processam sem paralelismo",
+    "Dividir os arquivos ou usar Parquet",
+    "Texto em gzip não pode ser dividido entre tarefas"
+   ],
+   [
+    "Produtor muda o schema com frequência em um stream",
+    "Avro com registro de schema",
+    "O schema acompanha o dado e tem regras de evolução"
+   ]
+  ],
+  "teste": [
+   [
+    "Por que particionar por <code>cliente_id</code> costuma piorar o desempenho?",
+    "Tem valores distintos demais. Surgem milhares de pastas com arquivos pequenos, e o custo de listar e abrir arquivos supera o ganho."
+   ],
+   [
+    "Você somou vendas por janela de 5 minutos. Isso é com ou sem estado?",
+    "Com estado: é preciso guardar a soma parcial da janela até ela fechar."
+   ],
+   [
+    "Um job diário falhou no meio e foi executado de novo. O que evita duplicar linhas?",
+    "Idempotência: sobrescrever a partição do dia ou usar <code>MERGE</code> por chave única."
+   ]
+  ],
+  "fontes": [
+   [
+    "Otimizar dados no Athena",
+    "https://docs.aws.amazon.com/athena/latest/ug/performance-tuning-data-optimization-techniques.html"
+   ],
+   [
+    "Como escolher um serviço de analytics",
+    "https://docs.aws.amazon.com/decision-guides/latest/decision-guides/analytics-on-aws-how-to-choose.html"
+   ]
+  ]
+ },
+ "s3": {
+  "titulo": "Amazon S3: a base do data lake",
+  "dia": "11 a 13/jan, com o Lab 1",
+  "topicos": "1.1.6, 2.3.2 a 2.3.6, 4.1.5, 4.3.2, 4.3.4",
+  "prova": [
+   [
+    "Padrão de acesso imprevisível, sem esforço de gestão",
+    "Intelligent-Tiering",
+    "Move sozinho entre níveis, sem taxa de recuperação"
+   ],
+   [
+    "Dado recriável, pouco usado, menor custo com acesso imediato",
+    "One Zone-IA",
+    "Aceita perder a zona em troca de preço"
+   ],
+   [
+    "Compartilhar dados SSE-KMS com outra conta",
+    "Chave gerenciada pelo cliente",
+    "A chave gerenciada pela AWS não pode ser compartilhada"
+   ],
+   [
+    "Erro <code>503 SlowDown</code>",
+    "Mais prefixos e nova tentativa com espera crescente",
+    "O limite é por prefixo"
+   ]
+  ],
+  "teste": [
+   [
+    "Um relatório é lido uma vez por trimestre e precisa abrir na hora. Qual classe?",
+    "Glacier Instant Retrieval: preço de arquivo com acesso em milissegundos."
+   ],
+   [
+    "Qual é o problema de mandar arquivos de 20 KB para Standard-IA?",
+    "O mínimo cobrado é 128 KB por objeto, então cada arquivo paga mais de seis vezes o próprio tamanho."
+   ],
+   [
+    "Como exigir que tudo chegue criptografado em trânsito?",
+    "Política de bucket que nega quando <code>aws:SecureTransport</code> é <code>false</code>."
+   ]
+  ],
+  "fontes": [
+   [
+    "Classes do S3",
+    "https://docs.aws.amazon.com/AmazonS3/latest/userguide/storage-class-intro.html"
+   ],
+   [
+    "SSE-KMS",
+    "https://docs.aws.amazon.com/AmazonS3/latest/userguide/UsingKMSEncryption.html"
+   ],
+   [
+    "O que é o S3",
+    "https://docs.aws.amazon.com/AmazonS3/latest/userguide/Welcome.html"
+   ]
+  ]
+ },
+ "iceberg": {
+  "titulo": "Apache Iceberg e S3 Tables",
+  "dia": "14/jan",
+  "topicos": "2.1.7, 2.4.2, 2.4.5",
+  "prova": [
+   [
+    "Corrigir e apagar registros no data lake (LGPD, por exemplo)",
+    "Iceberg com <code>DELETE</code>",
+    "Parquet puro exige regravar a partição"
+   ],
+   [
+    "Consultar a tabela como estava ontem",
+    "Viagem no tempo do Iceberg",
+    "Cada gravação guarda um snapshot"
+   ],
+   [
+    "Iceberg com menor esforço de manutenção",
+    "S3 Tables",
+    "Compactação automática"
+   ],
+   [
+    "Muitos arquivos pequenos em uma tabela Iceberg",
+    "Compactar com <code>OPTIMIZE</code>",
+    "Menos arquivos para abrir"
+   ]
+  ],
+  "teste": [
+   [
+    "O que o catálogo guarda sobre uma tabela Iceberg?",
+    "O ponteiro para o arquivo de metadados atual. Trocar esse ponteiro é o que torna a gravação atômica."
+   ],
+   [
+    "Por que rodar <code>VACUUM</code>?",
+    "Para remover snapshots vencidos e arquivos que ninguém mais usa. Sem isso, o custo de armazenamento cresce a cada atualização."
+   ],
+   [
+    "O que é partição oculta?",
+    "O Iceberg deriva a partição de uma coluna, como <code>day(ts)</code>. Quem consulta filtra por <code>ts</code> e ganha a poda sem saber da partição."
+   ]
+  ],
+  "fontes": [
+   [
+    "S3 Tables",
+    "https://docs.aws.amazon.com/AmazonS3/latest/userguide/s3-tables.html"
+   ],
+   [
+    "Iceberg no Athena",
+    "https://docs.aws.amazon.com/prescriptive-guidance/latest/apache-iceberg-on-aws/working-with-iceberg-tables-by-using-athena-sql-queries.html"
+   ],
+   [
+    "Viagem no tempo",
+    "https://docs.aws.amazon.com/athena/latest/ug/querying-iceberg-time-travel-and-version-travel-queries.html"
+   ]
+  ]
+ },
+ "dynamodb": {
+  "titulo": "Amazon DynamoDB",
+  "dia": "17/jan",
+  "topicos": "1.1.1, 1.1.9, 2.1.1, 2.1.2, 2.3.4, 2.4.1",
+  "prova": [
+   [
+    "Sessões de usuário que devem sumir após 24 horas",
+    "TTL",
+    "Não gasta capacidade"
+   ],
+   [
+    "<code>ProvisionedThroughputExceededException</code> com a tabela folgada",
+    "Redesenhar a chave de partição",
+    "É partição quente"
+   ],
+   [
+    "Analisar a tabela inteira sem afetar a aplicação",
+    "Exportar para o S3 e usar Athena",
+    "<code>Scan</code> competiria com a aplicação"
+   ],
+   [
+    "Leitura em microssegundos, sem mudar o modelo",
+    "DAX",
+    "Cache compatível com a API"
+   ]
+  ],
+  "teste": [
+   [
+    "Item de 9 KB, 10 leituras eventuais por segundo. Quantas unidades?",
+    "9 KB arredonda para 12 KB, 3 blocos. 10 × 3 × 0,5 = 15 unidades."
+   ],
+   [
+    "Dá para criar um LSI em uma tabela que já existe?",
+    "Não. Só na criação. Depois, a saída é um GSI."
+   ],
+   [
+    "Por que um <code>Scan</code> com filtro continua caro?",
+    "A cobrança é pelos itens avaliados, não pelos devolvidos."
+   ]
+  ],
+  "fontes": [
+   [
+    "Operações de leitura e gravação",
+    "https://docs.aws.amazon.com/amazondynamodb/latest/developerguide/read-write-operations.html"
+   ],
+   [
+    "Chave de partição",
+    "https://docs.aws.amazon.com/amazondynamodb/latest/developerguide/bp-partition-key-design.html"
+   ],
+   [
+    "Partições quentes",
+    "https://docs.aws.amazon.com/amazondynamodb/latest/developerguide/throttling-key-range-limit-exceeded-mitigation.html"
+   ]
+  ]
+ },
+ "rds": {
+  "titulo": "RDS, Aurora e bancos de propósito específico",
+  "dia": "18/jan",
+  "topicos": "2.1.1 a 2.1.3, 2.1.6",
+  "prova": [
+   [
+    "Relatórios deixam a aplicação lenta",
+    "Réplica de leitura",
+    "Tira a consulta do banco principal"
+   ],
+   [
+    "Continuar no ar se uma zona cair",
+    "Multi-AZ",
+    "Failover automático"
+   ],
+   [
+    "Detectar anéis de fraude entre contas",
+    "Neptune",
+    "A pergunta é sobre relações"
+   ],
+   [
+    "Lambdas esgotam as conexões do RDS",
+    "RDS Proxy",
+    "Compartilha um conjunto de conexões"
+   ]
+  ],
+  "teste": [
+   [
+    "A réplica de leitura pode estar desatualizada?",
+    "Sim. A cópia é assíncrona, então há um atraso que precisa ser monitorado."
+   ],
+   [
+    "MemoryDB ou ElastiCache para ser a única fonte do dado?",
+    "MemoryDB, que é durável. O ElastiCache é cache."
+   ],
+   [
+    "Qual opção leva dados do Aurora ao Redshift com menos esforço?",
+    "Integração zero-ETL."
+   ]
+  ],
+  "fontes": [
+   [
+    "Como escolher um banco de dados",
+    "https://docs.aws.amazon.com/decision-guides/latest/decision-guides/databases-on-aws-how-to-choose.html"
+   ],
+   [
+    "Aurora e Bedrock",
+    "https://docs.aws.amazon.com/AmazonRDS/latest/AuroraUserGuide/AuroraPostgreSQL.VectorDB.html"
+   ]
+  ]
+ },
+ "redshift-arquitetura": {
+  "titulo": "Amazon Redshift: arquitetura e desenho de tabelas",
+  "dia": "19 e 21/jan",
+  "topicos": "2.1.1, 2.1.2, 2.4.1, 2.4.5",
+  "prova": [
+   [
+    "JOIN lento entre duas tabelas enormes pela mesma coluna",
+    "<code>DISTKEY</code> nessa coluna, nas duas",
+    "Evita mover linhas"
+   ],
+   [
+    "Dimensão pequena, quase estática, em muitos JOINs",
+    "<code>DISTSTYLE ALL</code>",
+    "Cópia local em cada nó"
+   ],
+   [
+    "Consultas sempre filtram por período",
+    "Sort key na data",
+    "Zone maps pulam blocos"
+   ],
+   [
+    "Um nó fica em 100% e os outros ociosos",
+    "Trocar a <code>DISTKEY</code>",
+    "A chave atual causa skew"
+   ]
+  ],
+  "teste": [
+   [
+    "Por que <code>DISTKEY (status)</code> com 3 valores é uma má ideia?",
+    "Com 3 valores, no máximo 3 slices recebem dados. Os outros ficam parados e há skew."
+   ],
+   [
+    "A sort key é <code>(data, loja)</code>. O filtro <code>loja = 5</code> sozinho aproveita?",
+    "Quase nada. A chave composta ajuda quando o filtro usa o prefixo, que é <code>data</code>."
+   ],
+   [
+    "O Redshift impede duplicar a chave primária?",
+    "Não. É preciso deduplicar na carga, com <code>MERGE</code> ou tabela de staging."
+   ]
+  ],
+  "fontes": [
+   [
+    "Estilos de distribuição",
+    "https://docs.aws.amazon.com/redshift/latest/dg/c_choosing_dist_sort.html"
+   ],
+   [
+    "Sort keys",
+    "https://docs.aws.amazon.com/redshift/latest/dg/t_Sorting_data.html"
+   ],
+   [
+    "Plano de consulta",
+    "https://docs.aws.amazon.com/redshift/latest/dg/c_data_redistribution.html"
+   ],
+   [
+    "Desenho de tabelas",
+    "https://docs.aws.amazon.com/prescriptive-guidance/latest/query-best-practices-redshift/best-practices-tables.html"
+   ]
+  ]
+ },
+ "redshift-uso": {
+  "titulo": "Amazon Redshift: carga, acesso externo e governança",
+  "dia": "20 e 23/jan",
+  "topicos": "1.1.2, 2.1.5, 2.1.6, 2.3.1, 3.1.4, 4.2.3, 4.3.1, 4.5.1",
+  "prova": [
+   [
+    "Consultar dados históricos no S3 sem carregar",
+    "Redshift Spectrum",
+    "Lê o S3 pelo catálogo"
+   ],
+   [
+    "Juntar vendas do Redshift com o estoque atual no Aurora",
+    "Consulta federada",
+    "Lê o banco ao vivo"
+   ],
+   [
+    "Dados do Kinesis no Redshift em segundos, sem S3",
+    "View materializada de streaming",
+    "Ingestão direta"
+   ],
+   [
+    "Outra conta precisa ver os mesmos dados atualizados",
+    "Data sharing",
+    "<code>UNLOAD</code> geraria cópia velha"
+   ],
+   [
+    "Analista só pode ver os 4 últimos dígitos",
+    "Mascaramento dinâmico",
+    "Uma tabela só, regra por papel"
+   ]
+  ],
+  "teste": [
+   [
+    "Spectrum lê arquivos em Glacier Flexible Retrieval?",
+    "Não. O objeto precisa estar em uma classe de acesso imediato ou ser restaurado antes."
+   ],
+   [
+    "Por que usar <code>MANIFEST</code>?",
+    "Garante que só os arquivos listados sejam carregados e falha se algum obrigatório faltar."
+   ],
+   [
+    "Qual recurso resolve pico de usuários às 9h?",
+    "Concurrency scaling, ligado na fila do WLM."
+   ]
+  ],
+  "fontes": [
+   [
+    "COPY",
+    "https://docs.aws.amazon.com/redshift/latest/dg/r_COPY.html"
+   ],
+   [
+    "Ingestão de streaming",
+    "https://docs.aws.amazon.com/redshift/latest/dg/materialized-view-streaming-ingestion.html"
+   ],
+   [
+    "Mascaramento dinâmico",
+    "https://docs.aws.amazon.com/redshift/latest/dg/t_ddm-considerations.html"
+   ],
+   [
+    "Concurrency scaling",
+    "https://docs.aws.amazon.com/redshift/latest/dg/concurrency-scaling.html"
+   ]
+  ]
+ },
+ "vetores": {
+  "titulo": "Vetores, Bedrock e IA dentro do pipeline",
+  "dia": "24/jan e 24/fev",
+  "topicos": "1.2.10, 2.1.3, 2.1.8, 2.4.6",
+  "prova": [
+   [
+    "Busca por semelhança em um PostgreSQL que já existe",
+    "Aurora com pgvector e HNSW",
+    "Aproveita o banco atual"
+   ],
+   [
+    "Chat sobre documentos internos, com pouco código",
+    "Base de conhecimento do Bedrock",
+    "Faz ingestão, vetores e busca"
+   ],
+   [
+    "Classificar 5 milhões de textos por noite",
+    "Inferência em lote do Bedrock",
+    "Custo menor, sem pressa"
+   ],
+   [
+    "Índice vetorial com inserções constantes",
+    "HNSW",
+    "IVF perde qualidade sem recriar"
+   ]
+  ],
+  "teste": [
+   [
+    "Por que a pergunta e os documentos precisam do mesmo modelo de embedding?",
+    "Cada modelo cria um espaço próprio. Vetores de modelos diferentes não são comparáveis."
+   ],
+   [
+    "O que é chunking?",
+    "Dividir documentos em pedaços antes de gerar vetores, para a busca devolver só o trecho útil."
+   ],
+   [
+    "Quando IVF é melhor que HNSW?",
+    "Quando memória e tempo de criação pesam mais e os dados mudam pouco."
+   ]
+  ],
+  "fontes": [
+   [
+    "Como a base de conhecimento funciona",
+    "https://docs.aws.amazon.com/bedrock/latest/userguide/kb-how-data.html"
+   ],
+   [
+    "Escolher o banco vetorial",
+    "https://aws.amazon.com/blogs/machine-learning/selecting-a-vector-store-for-amazon-bedrock-knowledge-bases/"
+   ],
+   [
+    "Aurora com pgvector",
+    "https://docs.aws.amazon.com/AmazonRDS/latest/AuroraUserGuide/AuroraPostgreSQL.VectorDB.html"
+   ]
+  ]
+ },
+ "migracao": {
+  "titulo": "Migração e transferência",
+  "dia": "25/jan",
+  "topicos": "1.1.1, 1.1.2, 2.1.4, 2.4.3",
+  "prova": [
+   [
+    "Migrar Oracle para Aurora PostgreSQL com parada mínima",
+    "Schema Conversion e DMS com CDC",
+    "Converte e mantém sincronizado"
+   ],
+   [
+    "Copiar 20 TB de um NAS toda noite",
+    "DataSync",
+    "Feito para arquivos, só envia o que mudou"
+   ],
+   [
+    "Parceiros só sabem usar SFTP",
+    "Transfer Family",
+    "Mantém o protocolo e entrega no S3"
+   ],
+   [
+    "Trazer oportunidades do Salesforce a cada hora, sem código",
+    "AppFlow",
+    "Conector pronto"
+   ]
+  ],
+  "teste": [
+   [
+    "DMS ou DataSync para mover um PostgreSQL?",
+    "DMS. O DataSync move arquivos e não entende o banco."
+   ],
+   [
+    "O que precisa estar ligado na origem para o CDC?",
+    "O log de transações no formato que o DMS lê, com retenção suficiente para cobrir paradas."
+   ],
+   [
+    "MySQL no local para Aurora MySQL exige conversão de schema?",
+    "Não. São motores compatíveis."
+   ]
+  ],
+  "fontes": [
+   [
+    "Boas práticas do DMS",
+    "https://docs.aws.amazon.com/dms/latest/userguide/CHAP_BestPractices.html"
+   ],
+   [
+    "Como escolher um serviço de integração",
+    "https://docs.aws.amazon.com/decision-guides/latest/decision-guides/application-integration-on-aws-how-to-choose.html"
+   ]
+  ]
+ },
+ "lambda": {
+  "titulo": "Lambda, Batch e containers",
+  "dia": "26 e 27/jan",
+  "topicos": "1.2.1, 1.2.5, 1.4.2, 1.4.6, 1.4.7, 3.1.8, 4.1.6",
+  "prova": [
+   [
+    "Job de 3 horas em container, pode ser interrompido",
+    "AWS Batch com Spot",
+    "Passa do limite da Lambda"
+   ],
+   [
+    "Função crítica não pode ficar sem capacidade",
+    "Concorrência reservada",
+    "Separa uma fatia da conta"
+   ],
+   [
+    "Partida a frio incomoda o usuário",
+    "Concorrência provisionada",
+    "Ambientes prontos"
+   ],
+   [
+    "Bibliotecas somam 2 GB",
+    "Imagem de container ou EFS",
+    "O zip aceita 250 MB"
+   ]
+  ],
+  "teste": [
+   [
+    "150 pedidos por segundo com 2 segundos cada. Qual a concorrência?",
+    "150 × 2 = 300 execuções simultâneas."
+   ],
+   [
+    "Concorrência reservada igual a 0 serve para quê?",
+    "Para parar a função imediatamente."
+   ],
+   [
+    "Um registro inválido trava a leitura do Kinesis. O que fazer?",
+    "Limitar tentativas e idade do registro, dividir o lote em caso de erro e mandar a falha para uma fila."
+   ]
+  ],
+  "fontes": [
+   [
+    "Cotas da Lambda",
+    "https://docs.aws.amazon.com/lambda/latest/dg/gettingstarted-limits.html"
+   ],
+   [
+    "Aumento para 30 minutos",
+    "https://aws.amazon.com/about-aws/whats-new/2026/11/aws-lambda-30-minute-ondemand-event-functions/"
+   ],
+   [
+    "Boas práticas",
+    "https://docs.aws.amazon.com/lambda/latest/dg/best-practices.html"
+   ]
+  ]
+ },
+ "glue": {
+  "titulo": "AWS Glue",
+  "dia": "28 e 31/jan, com o Lab 4",
+  "topicos": "1.1.2, 1.1.3, 1.1.5, 1.2.2 a 1.2.7, 2.2.1 a 2.2.5, 3.1.4, 3.1.6, 3.4.1 a 3.4.3",
+  "prova": [
+   [
+    "Job relê dados que já processou",
+    "Ligar job bookmarks",
+    "Guarda o ponto de leitura"
+   ],
+   [
+    "Analista precisa limpar dados sem programar",
+    "DataBrew",
+    "Interface visual com receitas"
+   ],
+   [
+    "Job noturno sem prazo, menor custo",
+    "Execução Flex",
+    "Usa capacidade ociosa"
+   ],
+   [
+    "<code>OutOfMemory</code> no driver com milhões de arquivos pequenos",
+    "Agrupar arquivos (<code>groupFiles</code>) e compactar",
+    "O driver guarda a lista de arquivos"
+   ],
+   [
+    "Impedir que dados ruins cheguem à camada prata",
+    "Glue Data Quality no job",
+    "Avalia antes de gravar"
+   ]
+  ],
+  "teste": [
+   [
+    "O crawler copia os dados para o catálogo?",
+    "Não. Ele grava só metadados; os dados continuam no S3."
+   ],
+   [
+    "20 workers <code>G.2X</code> por 30 minutos gastam quanto?",
+    "20 × 2 DPUs × 0,5 h = 20 DPU-hora. A US$ 0,44, são US$ 8,80."
+   ],
+   [
+    "Glue Workflows ou Step Functions para um fluxo com Lambda, Glue e Redshift?",
+    "Step Functions. O Workflow do Glue encadeia só crawlers e jobs do Glue."
+   ]
+  ],
+  "fontes": [
+   [
+    "Job bookmarks",
+    "https://docs.aws.amazon.com/glue/latest/dg/monitor-continuations.html"
+   ],
+   [
+    "Tipos de worker",
+    "https://docs.aws.amazon.com/glue/latest/dg/worker-types.html"
+   ],
+   [
+    "Data Quality no Studio",
+    "https://docs.aws.amazon.com/glue/latest/dg/tutorial-data-quality.html"
+   ],
+   [
+    "Desempenho do Spark no Glue",
+    "https://docs.aws.amazon.com/pdfs/prescriptive-guidance/latest/tuning-aws-glue-for-apache-spark/tuning-aws-glue-for-apache-spark.pdf"
+   ]
+  ]
+ },
+ "athena": {
+  "titulo": "Amazon Athena",
+  "dia": "1/fev e 25/fev",
+  "topicos": "2.2.4, 2.4.5, 3.1.7, 3.2.2 a 3.2.4",
+  "prova": [
+   [
+    "Reduzir o custo sem mudar as consultas",
+    "Parquet, compressão e partição",
+    "Lê menos dados"
+   ],
+   [
+    "Impedir consultas acidentalmente caras de uma equipe",
+    "Workgroup com limite de dados",
+    "Cancela acima do teto"
+   ],
+   [
+    "Centenas de milhares de partições por data",
+    "Projeção de partições",
+    "Evita buscar no catálogo"
+   ],
+   [
+    "Consulta eventual, sem manter infraestrutura",
+    "Athena",
+    "Redshift compensa com uso constante"
+   ]
+  ],
+  "teste": [
+   [
+    "Uma view acelera a consulta?",
+    "Não. Ela só guarda o texto da consulta. Para guardar o resultado, use CTAS."
+   ],
+   [
+    "<code>SELECT *</code> com <code>LIMIT 10</code> em CSV é barato?",
+    "Nem sempre. O Athena pode ler bastante antes de parar. Em Parquet com filtro de partição, o risco cai."
+   ],
+   [
+    "Por que a coluna de partição vai por último no CTAS?",
+    "É exigência da sintaxe: as colunas de <code>partitioned_by</code> precisam ser as últimas do <code>SELECT</code>."
+   ]
+  ],
+  "fontes": [
+   [
+    "Otimizar dados",
+    "https://docs.aws.amazon.com/athena/latest/ug/performance-tuning-data-optimization-techniques.html"
+   ],
+   [
+    "Projeção de partições",
+    "https://docs.aws.amazon.com/athena/latest/ug/partition-projection.html"
+   ]
+  ]
+ },
+ "lake-formation": {
+  "titulo": "AWS Lake Formation",
+  "dia": "1/fev, com o Lab 6",
+  "topicos": "2.1.1, 2.4.1, 4.2.4, 4.2.5, 4.5.2",
+  "prova": [
+   [
+    "Analistas não podem ver a coluna de CPF no Athena",
+    "Lake Formation com filtro de coluna",
+    "Política de bucket não enxerga coluna"
+   ],
+   [
+    "Centenas de tabelas, equipes mudam sempre",
+    "LF-Tags",
+    "Concede pela etiqueta, não pela tabela"
+   ],
+   [
+    "Regras criadas não têm efeito",
+    "Remover <code>IAMAllowedPrincipals</code>",
+    "Ele mantém o acesso antigo"
+   ],
+   [
+    "Achar dados pessoais e restringir o acesso",
+    "Macie para achar, Lake Formation para restringir",
+    "Um descobre, o outro controla"
+   ]
+  ],
+  "teste": [
+   [
+    "Um papel tem <code>SELECT</code> no Lake Formation, mas não tem <code>athena:StartQueryExecution</code>. Funciona?",
+    "Não. As duas camadas precisam permitir."
+   ],
+   [
+    "Uma tabela pode ter <code>dominio=vendas</code> e <code>dominio=rh</code>?",
+    "Não. Cada etiqueta tem um único valor por recurso."
+   ],
+   [
+    "Por que não resolver isso com uma cópia por equipe?",
+    "Cópias envelhecem, custam mais e multiplicam o lugar onde um vazamento pode ocorrer."
+   ]
+  ],
+  "fontes": [
+   [
+    "Tutorial de LF-Tags",
+    "https://docs.aws.amazon.com/lake-formation/latest/dg/managing-dl-tutorial.html"
+   ],
+   [
+    "Filtro de linhas",
+    "https://docs.aws.amazon.com/lake-formation/latest/dg/cbac-tutorial.html"
+   ],
+   [
+    "Considerações sobre LF-Tags",
+    "https://docs.aws.amazon.com/lake-formation/latest/dg/lf-tag-considerations.html"
+   ]
+  ]
+ },
+ "emr-spark": {
+  "titulo": "EMR e Spark: processamento distribuído",
+  "dia": "2/fev",
+  "topicos": "1.2.5, 1.4.1, 1.4.10, 3.1.4, 3.3.6, 3.4.5, 4.4.5",
+  "prova": [
+   [
+    "Reduzir custo do EMR sem arriscar perder dados",
+    "Spot nos nós de tarefa",
+    "Não guardam HDFS"
+   ],
+   [
+    "Migrar Spark e Hive locais com poucas mudanças",
+    "EMR",
+    "Mesmos frameworks"
+   ],
+   [
+    "Spark sem administrar cluster, uso irregular",
+    "EMR Serverless ou Glue",
+    "Paga só quando roda"
+   ],
+   [
+    "JOIN de 2 TB com tabela de 20 MB está lento",
+    "Broadcast join",
+    "Envia a pequena a todos e evita shuffle"
+   ]
+  ],
+  "teste": [
+   [
+    "O que acontece com o HDFS quando o cluster termina?",
+    "É apagado. Por isso os dados permanentes ficam no S3."
+   ],
+   [
+    "<code>groupBy</code> é estreita ou larga?",
+    "Larga: precisa juntar no mesmo nó as linhas da mesma chave, então há shuffle."
+   ],
+   [
+    "Por que <code>collect()</code> derruba o job?",
+    "Traz todos os dados para a memória do driver."
+   ]
+  ],
+  "fontes": [
+   [
+    "Tipos de nó do EMR",
+    "https://docs.aws.amazon.com/emr/latest/ManagementGuide/emr-master-core-task-nodes.html"
+   ],
+   [
+    "Escolha de nós e Spot",
+    "https://docs.aws.amazon.com/pdfs/prescriptive-guidance/latest/amazon-emr-hardware/amazon-emr-hardware.pdf"
+   ],
+   [
+    "Desempenho do Spark",
+    "https://docs.aws.amazon.com/pdfs/prescriptive-guidance/latest/tuning-aws-glue-for-apache-spark/tuning-aws-glue-for-apache-spark.pdf"
+   ]
+  ]
+ },
+ "kinesis": {
+  "titulo": "Kinesis Data Streams e Data Firehose",
+  "dia": "3/fev, com o Lab 7",
+  "topicos": "1.1.1, 1.1.7, 1.1.9 a 1.1.12, 2.1.1",
+  "prova": [
+   [
+    "Gravar cliques no S3 em Parquet, com menor esforço",
+    "Firehose com conversão",
+    "Sem consumidor para manter"
+   ],
+   [
+    "Três aplicações leem e uma precisa reprocessar ontem",
+    "Kinesis Data Streams",
+    "Guarda e permite replay"
+   ],
+   [
+    "Manter a ordem dos eventos por conta",
+    "Chave de partição = conta",
+    "Mesma chave, mesmo shard"
+   ],
+   [
+    "Um consumidor lento prejudica os outros",
+    "Enhanced fan-out",
+    "Vazão exclusiva por consumidor"
+   ]
+  ],
+  "teste": [
+   [
+    "2.000 registros por segundo de 0,2 KB. Quantos shards?",
+    "Volume: 0,4 MB/s, 1 shard. Quantidade: 2.000 ÷ 1.000 = 2. Vence o maior: 2 shards."
+   ],
+   [
+    "Dá para reler dados do Firehose?",
+    "Não. Se precisar, coloque um Data Streams antes ou releia do S3."
+   ],
+   [
+    "Qual métrica mostra consumidor atrasado?",
+    "<code>IteratorAgeMilliseconds</code>."
+   ]
+  ],
+  "fontes": [
+   [
+    "Cotas do Kinesis",
+    "https://docs.aws.amazon.com/streams/latest/dev/service-sizes-and-limits.html"
+   ],
+   [
+    "Enhanced fan-out",
+    "https://docs.aws.amazon.com/streams/latest/dev/enhanced-consumers.html"
+   ],
+   [
+    "Perguntas sobre o Firehose",
+    "https://aws.amazon.com/firehose/faqs/"
+   ],
+   [
+    "Conversão de formato",
+    "https://docs.aws.amazon.com/firehose/latest/dev/enable-record-format-conversion.html"
+   ]
+  ]
+ },
+ "msk-flink": {
+  "titulo": "MSK, Flink, OpenSearch e Amazon Quick",
+  "dia": "4/fev",
+  "topicos": "1.1.1, 1.1.12, 3.2.1, 3.3.8, 4.4.4",
+  "prova": [
+   [
+    "Mover Kafka local para a AWS sem reescrever",
+    "MSK",
+    "Mesma API"
+   ],
+   [
+    "Alertar quando um cartão tem 5 compras em 1 minuto",
+    "Flink",
+    "Janela com estado"
+   ],
+   [
+    "Pesquisar texto livre em logs e montar painéis",
+    "OpenSearch",
+    "Índice de busca"
+   ],
+   [
+    "Painel lento, que consulta o Redshift a cada acesso",
+    "Importar no SPICE",
+    "Responde da memória"
+   ]
+  ],
+  "teste": [
+   [
+    "“Total de vendas a cada hora cheia” é qual janela?",
+    "Fixa, de 1 hora."
+   ],
+   [
+    "O que o checkpoint resolve?",
+    "Em uma falha, o Flink retoma do último estado salvo, sem perder nem repetir a contagem."
+   ],
+   [
+    "Como baratear 1 ano de logs no OpenSearch?",
+    "Mover índices antigos para UltraWarm e cold, e apagar com política de ciclo de vida."
+   ]
+  ],
+  "fontes": [
+   [
+    "O que é o Managed Service for Apache Flink",
+    "https://docs.aws.amazon.com/managed-flink/latest/java/what-is.html"
+   ],
+   [
+    "Arquiteturas de streaming",
+    "https://docs.aws.amazon.com/pdfs/whitepapers/latest/build-modern-data-streaming-analytics-architectures/build-modern-data-streaming-analytics-architectures.pdf"
+   ]
+  ]
+ },
+ "orquestracao": {
+  "titulo": "Orquestração e mensageria",
+  "dia": "9 e 10/fev, com o Lab 5",
+  "topicos": "1.1.5, 1.1.6, 1.3.1 a 1.3.4, 3.1.1, 3.1.2, 3.1.9, 3.3.3",
+  "prova": [
+   [
+    "Encadear Lambda, Glue e Redshift com novas tentativas, sem servidor",
+    "Step Functions",
+    "Integração nativa e tratamento de erro"
+   ],
+   [
+    "Levar 80 DAGs de Airflow para a AWS",
+    "MWAA",
+    "Reaproveita o código"
+   ],
+   [
+    "Rodar o job todo dia às 6h",
+    "EventBridge Scheduler",
+    "Não precisa de orquestrador"
+   ],
+   [
+    "Um evento deve chegar a três sistemas independentes",
+    "SNS com uma fila SQS para cada",
+    "Um não afeta o outro"
+   ]
+  ],
+  "teste": [
+   [
+    "Fluxo de 40 minutos com aprovação humana. Standard ou Express?",
+    "Standard. O Express para em 5 minutos."
+   ],
+   [
+    "O que falta em <code>glue:startJobRun</code> para o fluxo esperar o fim do job?",
+    "O sufixo <code>.sync</code>."
+   ],
+   [
+    "Mensagens são processadas duas vezes no SQS. Primeira suspeita?",
+    "Tempo de visibilidade menor que o tempo de processamento."
+   ]
+  ],
+  "fontes": [
+   [
+    "Erros no Step Functions",
+    "https://docs.aws.amazon.com/step-functions/latest/dg/concepts-error-handling.html"
+   ],
+   [
+    "Standard e Express",
+    "https://docs.aws.amazon.com/decision-guides/latest/decision-guides/choosing-aws-serverless-service.html"
+   ],
+   [
+    "Cotas do SQS",
+    "https://docs.aws.amazon.com/AWSSimpleQueueService/latest/SQSDeveloperGuide/quotas-messages.html"
+   ],
+   [
+    "Serviços de integração",
+    "https://docs.aws.amazon.com/decision-guides/latest/decision-guides/application-integration-on-aws-how-to-choose.html"
+   ]
+  ]
+ },
+ "seguranca": {
+  "titulo": "Segurança: IAM, KMS, segredos e dados pessoais",
+  "dia": "11 e 12/fev",
+  "topicos": "4.1.2 a 4.1.5, 4.2.1 a 4.2.6, 4.3.1 a 4.3.4, 4.5.2",
+  "prova": [
+   [
+    "Glue precisa acessar o S3",
+    "Papel IAM para o job",
+    "Credencial temporária, sem chave no código"
+   ],
+   [
+    "Trocar a senha do Redshift a cada 30 dias",
+    "Secrets Manager",
+    "Rotação pronta"
+   ],
+   [
+    "Descobrir quais buckets têm CPF",
+    "Macie",
+    "Classifica o conteúdo"
+   ],
+   [
+    "Impedir que qualquer conta use outra região",
+    "SCP",
+    "Vale para toda a conta, até para administradores"
+   ]
+  ],
+  "teste": [
+   [
+    "Um papel tem Allow em <code>s3:*</code>, e o bucket tem Deny para ele. Qual vence?",
+    "O Deny. Negação explícita sempre vence."
+   ],
+   [
+    "Por que o KMS não criptografa o arquivo de 5 GB diretamente?",
+    "A operação <code>Encrypt</code> aceita até 4.096 bytes. Por isso existe a chave de dados."
+   ],
+   [
+    "Dados com SSE-KMS e a chave <code>aws/s3</code> podem ser lidos por outra conta?",
+    "Não. É preciso recriptografar com uma chave gerenciada pelo cliente."
+   ]
+  ],
+  "fontes": [
+   [
+    "Lógica de avaliação do IAM",
+    "https://docs.aws.amazon.com/IAM/latest/UserGuide/reference_policies_evaluation-logic.html"
+   ],
+   [
+    "KMS entre contas",
+    "https://docs.aws.amazon.com/kms/latest/developerguide/key-policy-modifying-external-accounts.html"
+   ],
+   [
+    "Chaves de dados",
+    "https://docs.aws.amazon.com/kms/latest/developerguide/data-keys.html"
+   ],
+   [
+    "Macie e objetos criptografados",
+    "https://docs.aws.amazon.com/macie/latest/user/discovery-supported-encryption-types.html"
+   ]
+  ]
+ },
+ "rede": {
+  "titulo": "Rede para engenharia de dados",
+  "dia": "16/fev",
+  "topicos": "1.1.8, 4.1.1, 4.1.5",
+  "prova": [
+   [
+    "Glue acessa RDS privado, erro de conexão",
+    "Grupo com regra de autorreferência",
+    "Os componentes do Glue precisam se falar"
+   ],
+   [
+    "Reduzir custo de NAT no acesso ao S3",
+    "Endpoint de gateway",
+    "Não tem cobrança adicional"
+   ],
+   [
+    "Bucket só pode ser acessado pela VPC",
+    "Política com <code>aws:SourceVpce</code>",
+    "Nega o que não vem do endpoint"
+   ],
+   [
+    "Bloquear um IP específico",
+    "NACL com regra de negação",
+    "Security group não tem negação"
+   ]
+  ],
+  "teste": [
+   [
+    "Por que o security group não precisa de regra para a resposta?",
+    "Porque tem estado: lembra da conexão de saída e aceita a volta."
+   ],
+   [
+    "A empresa acessa o S3 da rede local por Direct Connect, sem internet. Qual endpoint?",
+    "De interface. O de gateway só atende tráfego de dentro da VPC."
+   ],
+   [
+    "Lambda em VPC perdeu o acesso ao DynamoDB. O que falta?",
+    "Um endpoint de gateway para o DynamoDB, ou uma rota por NAT."
+   ]
+  ],
+  "fontes": [
+   [
+    "Endpoints de gateway",
+    "https://docs.aws.amazon.com/vpc/latest/privatelink/gateway-endpoints.html"
+   ],
+   [
+    "VPC para o Glue acessar o RDS",
+    "https://docs.aws.amazon.com/glue/latest/dg/setup-vpc-for-glue-access.html"
+   ]
+  ]
+ },
+ "logs": {
+  "titulo": "Monitoramento, logs e auditoria",
+  "dia": "17 e 18/fev",
+  "topicos": "3.3.1 a 3.3.8, 4.4.1 a 4.4.5, 4.5.4",
+  "prova": [
+   [
+    "Avisar por e-mail quando um job do Glue falhar",
+    "Regra do EventBridge para SNS",
+    "O Glue publica mudança de estado"
+   ],
+   [
+    "Provar quem leu um objeto do S3",
+    "Eventos de dados do CloudTrail",
+    "O padrão não registra leitura de objeto"
+   ],
+   [
+    "Saber quando um security group mudou e como era",
+    "AWS Config",
+    "Guarda o histórico de configuração"
+   ],
+   [
+    "Custo do CloudWatch Logs não para de subir",
+    "Definir retenção e exportar para o S3",
+    "Por padrão, não vence"
+   ]
+  ],
+  "teste": [
+   [
+    "CloudTrail mostra quanto tempo o job levou?",
+    "Não é a função dele. Duração é métrica, no CloudWatch."
+   ],
+   [
+    "O Config impede alguém de abrir o bucket?",
+    "Não. Ele detecta e pode corrigir depois. Impedir é com política."
+   ],
+   [
+    "Como transformar a palavra “ERROR” do log em alarme?",
+    "Filtro de métrica no grupo de logs, e alarme sobre essa métrica."
+   ]
+  ],
+  "fontes": [
+   [
+    "CloudTrail Lake e a mudança de disponibilidade",
+    "https://docs.aws.amazon.com/awscloudtrail/latest/userguide/cloudtrail-lake.html"
+   ]
+  ]
+ },
+ "api-iac": {
+  "titulo": "APIs de dados, infraestrutura como código e CI/CD",
+  "dia": "21 e 22/fev",
+  "topicos": "1.1.4, 1.2.8, 1.4.3 a 1.4.6, 1.4.8, 1.4.9, 3.1.3, 3.1.5",
+  "prova": [
+   [
+    "Implantar Lambda, tabela e API com pouco código",
+    "SAM",
+    "Sintaxe curta para serverless"
+   ],
+   [
+    "Equipe quer definir infraestrutura em Python",
+    "CDK",
+    "Gera CloudFormation"
+   ],
+   [
+    "Mesmo pipeline em 12 contas",
+    "StackSets",
+    "Uma definição, várias contas"
+   ],
+   [
+    "Nova versão da Lambda sem risco",
+    "CodeDeploy com troca gradual",
+    "Volta atrás se o alarme disparar"
+   ]
+  ],
+  "teste": [
+   [
+    "CDK substitui o CloudFormation?",
+    "Não. Ele gera modelos do CloudFormation e os implanta."
+   ],
+   [
+    "Alguém mudou o bucket à mão. Como descobrir?",
+    "Detecção de drift na stack."
+   ],
+   [
+    "Por que <code>DeletionPolicy: Retain</code> no bucket?",
+    "Para os dados sobreviverem se a stack for apagada."
+   ]
+  ],
+  "fontes": [
+   [
+    "Escolher um serviço serverless",
+    "https://docs.aws.amazon.com/decision-guides/latest/decision-guides/choosing-aws-serverless-service.html"
+   ],
+   [
+    "Guia da prova DEA-C01",
+    "https://docs.aws.amazon.com/aws-certification/latest/data-engineer-associate-01/data-engineer-associate-01.html"
+   ]
+  ]
+ },
+ "governanca": {
+  "titulo": "Governança: catálogo de negócio, linhagem e soberania",
+  "dia": "23 e 24/fev",
+  "topicos": "2.2.6, 2.4.4, 4.1.7, 4.5.1, 4.5.3, 4.5.5 a 4.5.7",
+  "prova": [
+   [
+    "Pessoas de negócio precisam achar dados e pedir acesso",
+    "SageMaker Catalog",
+    "Busca, glossário e aprovação"
+   ],
+   [
+    "Dados e backups não podem sair do Brasil",
+    "SCP por região e políticas de backup",
+    "Impede, não só detecta"
+   ],
+   [
+    "Descobrir quais painéis usam uma coluna",
+    "Linhagem no SageMaker Catalog",
+    "Mostra o impacto"
+   ],
+   [
+    "Duas empresas cruzam clientes sem expor as bases",
+    "AWS Clean Rooms",
+    "Só sai o resultado permitido"
+   ]
+  ],
+  "teste": [
+   [
+    "Um analista encontrou a tabela no catálogo. Já pode consultar?",
+    "Não. Precisa assinar, e o dono precisa aprovar."
+   ],
+   [
+    "Glue Data Catalog ou SageMaker Catalog para guardar a definição de “cliente ativo”?",
+    "SageMaker Catalog, no glossário de negócio."
+   ],
+   [
+    "O AWS Config basta para garantir a soberania?",
+    "Não. Ele detecta depois. Para impedir, use SCP."
+   ]
+  ],
+  "fontes": [
+   [
+    "Conceitos do Unified Studio",
+    "https://docs.aws.amazon.com/sagemaker-unified-studio/latest/userguide/concepts.html"
+   ],
+   [
+    "Publicar ativos",
+    "https://docs.aws.amazon.com/sagemaker-unified-studio/latest/userguide/data-publishing.html"
+   ],
+   [
+    "Pedir assinatura",
+    "https://docs.aws.amazon.com/sagemaker-unified-studio/latest/userguide/subscribe-to-data-assets-managed.html"
+   ],
+   [
+    "Unidades de domínio",
+    "https://docs.aws.amazon.com/sagemaker-unified-studio/latest/userguide/domain-units.html"
+   ]
+  ]
+ },
+ "sql": {
+  "titulo": "SQL que cai na prova",
+  "dia": "25/fev",
+  "topicos": "3.2.3, 3.2.6, 3.4.1",
+  "prova": [
+   [
+    "Manter só a última versão de cada registro",
+    "<code>ROW_NUMBER</code> e <code>rn = 1</code>",
+    "<code>DISTINCT</code> só pega linhas idênticas"
+   ],
+   [
+    "Média dos últimos 7 dias, linha a linha",
+    "<code>AVG</code> com <code>ROWS BETWEEN 6 PRECEDING AND CURRENT ROW</code>",
+    "São 7 linhas com a atual"
+   ],
+   [
+    "Meses devem virar colunas",
+    "<code>SUM(CASE WHEN ...)</code> ou <code>PIVOT</code>",
+    "Gira a tabela"
+   ]
+  ],
+  "teste": [
+   [
+    "Em valores 50, 50, 40, o que dá <code>RANK</code> e <code>DENSE_RANK</code> para 40?",
+    "<code>RANK</code> dá 3 e <code>DENSE_RANK</code> dá 2."
+   ],
+   [
+    "Por que <code>WHERE rn = 1</code> precisa de CTE?",
+    "A janela é calculada depois do <code>WHERE</code> da mesma consulta, então <code>rn</code> ainda não existe."
+   ],
+   [
+    "Qual é a moldura para uma média móvel de 30 linhas?",
+    "<code>ROWS BETWEEN 29 PRECEDING AND CURRENT ROW</code>."
+   ]
+  ],
+  "fontes": [
+   [
+    "Guia da prova DEA-C01",
+    "https://docs.aws.amazon.com/aws-certification/latest/data-engineer-associate-01/data-engineer-associate-01.html"
+   ]
+  ]
+ },
+ "diagnostico": {
+  "titulo": "Qualidade, capacidade e diagnóstico",
+  "dia": "1 a 18/mar, na revisão",
+  "topicos": "1.2.4, 1.2.7, 3.1.2, 3.2.2, 3.2.5, 3.3.4, 3.3.6, 3.4.1 a 3.4.5",
+  "prova": [
+   [
+    "Um executor termina horas depois dos outros",
+    "Tratar o skew",
+    "Uma chave concentra os dados"
+   ],
+   [
+    "Linhas ruins não podem parar o pipeline, mas precisam ser revistas",
+    "Separar em quarentena no S3 e alertar",
+    "Segue com as boas e guarda as ruins"
+   ],
+   [
+    "Contagem no destino menor que na origem",
+    "Regra de contagem e investigação por partição",
+    "Mostra em qual dia faltou"
+   ]
+  ],
+  "teste": [
+   [
+    "<code>AccessDenied</code> no Athena, com IAM certo. O que mais verificar?",
+    "Política do bucket, chave KMS, Lake Formation, SCP e o local de resultado do workgroup."
+   ],
+   [
+    "Dobrar os workers resolve um job com skew?",
+    "Pouco. A partição grande continua em um só executor."
+   ],
+   [
+    "Qual é a diferença entre completude e validade?",
+    "Completude pergunta se há valor; validade, se o valor segue a regra."
+   ]
+  ],
+  "fontes": [
+   [
+    "Data Quality no Glue Studio",
+    "https://docs.aws.amazon.com/glue/latest/dg/tutorial-data-quality.html"
+   ],
+   [
+    "Desempenho do Spark no Glue",
+    "https://docs.aws.amazon.com/pdfs/prescriptive-guidance/latest/tuning-aws-glue-for-apache-spark/tuning-aws-glue-for-apache-spark.pdf"
+   ]
+  ]
+ }
+}

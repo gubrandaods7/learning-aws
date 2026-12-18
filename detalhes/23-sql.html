@@ -1,0 +1,63 @@
+<p>Todos os resultados abaixo foram executados de verdade, no DuckDB. A sintaxe destas consultas também vale no Athena e no Redshift.</p>
+<h3>Função de janela</h3><p><code>GROUP BY</code> junta linhas. <code>OVER</code> calcula olhando para um grupo de linhas, <b>sem juntar</b>. <code>PARTITION BY</code> define o grupo, <code>ORDER BY</code> a ordem, e <code>ROWS BETWEEN</code> quantas linhas entram.</p>
+<p class="cc">Média móvel de 3 dias e total acumulado.</p>
+<pre><span class="k">SELECT</span> loja, dia, valor,
+       <span class="k">AVG</span>(valor) OVER (PARTITION <span class="k">BY</span> loja <span class="k">ORDER</span> <span class="k">BY</span> dia
+                        <span class="k">ROWS</span> <span class="k">BETWEEN</span> 2 PRECEDING <span class="k">AND</span> <span class="k">CURRENT</span> <span class="k">ROW</span>) <span class="k">AS</span> media_3d,
+       <span class="k">SUM</span>(valor) OVER (PARTITION <span class="k">BY</span> loja <span class="k">ORDER</span> <span class="k">BY</span> dia
+                        <span class="k">ROWS</span> UNBOUNDED PRECEDING)                 <span class="k">AS</span> acumulado
+<span class="k">FROM</span> vendas <span class="k">ORDER</span> <span class="k">BY</span> loja, dia;</pre>
+<pre class="res">loja    dia         valor  media_3d  acumulado
+loja_a  2027-01-01    100    100,00        100
+loja_a  2027-01-02    140    120,00        240
+loja_a  2027-01-03    120    120,00        360
+loja_a  2027-01-04    200    153,33        560     (140 + 120 + 200) / 3
+loja_b  2027-01-01     80     80,00         80     recomeça na outra loja</pre>
+<p><b>Linhas não são dias.</b> <code>ROWS 2 PRECEDING</code> pega as duas linhas anteriores, mesmo que falte um dia. Se houver buracos, complete o calendário antes ou use <code>RANGE</code> com intervalo, onde houver suporte.</p>
+<p><b>No Redshift, escreva sempre a moldura.</b> Agregação com <code>ORDER BY</code> dentro do <code>OVER</code> dá erro sem o <code>ROWS</code>. O Athena aceita sem, mas usa outra regra quando há datas repetidas.</p>
+<h3>Comparar com a linha anterior e classificar</h3><pre><span class="k">SELECT</span> loja, dia, valor,
+       valor - LAG(valor) OVER (PARTITION <span class="k">BY</span> loja <span class="k">ORDER</span> <span class="k">BY</span> dia) <span class="k">AS</span> variacao,
+       RANK() OVER (PARTITION <span class="k">BY</span> loja <span class="k">ORDER</span> <span class="k">BY</span> valor <span class="k">DESC</span>)      <span class="k">AS</span> posicao
+<span class="k">FROM</span> vendas <span class="k">ORDER</span> <span class="k">BY</span> loja, dia;</pre>
+<pre class="res">loja    dia         valor  variacao  posicao
+loja_a  2027-01-01    100      NULL        4
+loja_a  2027-01-02    140        40        2
+loja_a  2027-01-03    120       -20        3
+loja_a  2027-01-04    200        80        1</pre>
+<table class=""><colgroup><col style="width:28%"><col style="width:32%"><col style="width:40%"></colgroup><thead><tr><th>Função</th><th>Valores 90, 80, 80, 70</th><th>Use para</th></tr></thead><tbody><tr><td><code>ROW_NUMBER()</code></td><td>1, 2, 3, 4</td><td>Deduplicar, pegar um por grupo</td></tr><tr><td><code>RANK()</code></td><td>1, 2, 2, 4</td><td>Classificação com salto após empate</td></tr><tr><td><code>DENSE_RANK()</code></td><td>1, 2, 2, 3</td><td>“Os 3 maiores valores distintos”</td></tr></tbody></table>
+<h3>Deduplicar</h3><p class="cc">Fica só o registro mais recente de cada cliente. Cinco linhas viraram três.</p>
+<pre><span class="k">WITH</span> ordenado <span class="k">AS</span> (
+  <span class="k">SELECT</span> *, ROW_NUMBER() OVER (PARTITION <span class="k">BY</span> cliente_id
+                               <span class="k">ORDER</span> <span class="k">BY</span> atualizado_em <span class="k">DESC</span>) <span class="k">AS</span> rn
+  <span class="k">FROM</span> clientes)
+<span class="k">SELECT</span> cliente_id, email, uf, atualizado_em <span class="k">FROM</span> ordenado <span class="k">WHERE</span> rn = 1;</pre>
+<pre class="res">cliente_id  email       uf  atualizado_em
+        10  ana@x.com   RJ  2027-01-05 09:30     a linha de SP, mais antiga, saiu
+        11  leo@x.com   MG  2027-01-02 10:00
+        12  bia@x.com   BA  2027-01-03 11:00     a cópia idêntica saiu</pre>
+<p><code>SELECT DISTINCT</code> resolveria só a cliente 12. A cliente 10 tem duas linhas <b>diferentes</b>, e o <code>DISTINCT</code> manteria as duas.</p>
+<h3>Pivot</h3><p class="cc">Linhas viram colunas. Funciona em qualquer motor. O Redshift também tem <code>PIVOT</code>.</p>
+<pre><span class="k">SELECT</span> dia,
+       <span class="k">SUM</span>(<span class="k">CASE</span> <span class="k">WHEN</span> loja = <span class="s">&#x27;loja_a&#x27;</span> <span class="k">THEN</span> valor <span class="k">END</span>) <span class="k">AS</span> loja_a,
+       <span class="k">SUM</span>(<span class="k">CASE</span> <span class="k">WHEN</span> loja = <span class="s">&#x27;loja_b&#x27;</span> <span class="k">THEN</span> valor <span class="k">END</span>) <span class="k">AS</span> loja_b,
+       <span class="k">SUM</span>(valor) <span class="k">AS</span> total
+<span class="k">FROM</span> vendas <span class="k">GROUP</span> <span class="k">BY</span> dia <span class="k">ORDER</span> <span class="k">BY</span> dia;</pre>
+<pre class="res">dia         loja_a  loja_b  total
+2027-01-01     100      80    180
+2027-01-02     140      60    200
+2027-01-03     120      90    210
+2027-01-04     200     110    310</pre>
+<h3>Subtotais</h3><pre><span class="k">SELECT</span> <span class="k">COALESCE</span>(loja, <span class="s">&#x27;TODAS&#x27;</span>) <span class="k">AS</span> loja, <span class="k">COUNT</span>(*) <span class="k">AS</span> dias, <span class="k">SUM</span>(valor) <span class="k">AS</span> total
+<span class="k">FROM</span> vendas <span class="k">GROUP</span> <span class="k">BY</span> <span class="k">ROLLUP</span> (loja) <span class="k">ORDER</span> <span class="k">BY</span> loja;</pre>
+<pre class="res">loja    dias  total
+TODAS      8    900
+loja_a     4    560
+loja_b     4    340</pre>
+<h3>Checar qualidade com uma consulta</h3><p class="cc"><code>COUNT(coluna)</code> ignora nulos; <code>COUNT(*)</code> conta tudo. A diferença é a quantidade de nulos.</p>
+<pre><span class="k">SELECT</span> <span class="k">COUNT</span>(*)                                          <span class="k">AS</span> linhas,
+       <span class="k">COUNT</span>(*) - <span class="k">COUNT</span>(cliente_id)                      <span class="k">AS</span> sem_cliente,
+       <span class="k">COUNT</span>(*) - <span class="k">COUNT</span>(<span class="k">DISTINCT</span> pedido_id)              <span class="k">AS</span> ids_repetidos,
+       <span class="k">SUM</span>(<span class="k">CASE</span> <span class="k">WHEN</span> valor &lt; 0 <span class="k">THEN</span> 1 <span class="k">ELSE</span> 0 <span class="k">END</span>)        <span class="k">AS</span> valores_negativos,
+       <span class="k">MAX</span>(criado_em)                                    <span class="k">AS</span> mais_recente
+<span class="k">FROM</span> prata.pedidos;</pre>
+<h3>Armadilhas</h3><ul><li>Filtro sobre função de janela não entra no <code>WHERE</code> da mesma consulta. Use uma CTE, ou <code>QUALIFY</code>, que existe no Redshift e não no Athena.</li><li><code>WHERE coluna &lt;&gt; &#x27;X&#x27;</code> descarta também os nulos.</li><li><code>LEFT JOIN</code> com filtro da tabela da direita no <code>WHERE</code> vira <code>INNER JOIN</code>. Coloque o filtro no <code>ON</code>.</li><li><code>UNION</code> remove duplicatas e custa mais. Se não há repetição, use <code>UNION ALL</code>.</li></ul>
