@@ -1,6 +1,7 @@
 {
 const $ = (s, e = document) => e.querySelector(s), $$ = (s, e = document) => [...e.querySelectorAll(s)];
 const temas = $$("main > section[data-tema]"), ids = temas.map(t => t.dataset.tema);
+const termos = JSON.parse($("#termos").textContent);
 const nome = id => $(`#menu a[data-id="${id}"] span`).textContent;
 const esc = s => String(s).replace(/[&<>"']/g, c => "&#" + c.charCodeAt(0) + ";");
 const cron = JSON.parse($("#cronograma").textContent).map(([dia, titulo, horas, tipo, tem]) => ({ dia, titulo, horas, tipo, tem }));
@@ -22,13 +23,13 @@ let est = {}, col = null;
 try { est = JSON.parse(localStorage.getItem(CH)) || {}; } catch { }
 const guarda = () => { try { localStorage.setItem(CH, JSON.stringify(est)); } catch { } };
 const feito = id => !!est[id]?.feito;
-const voando = new Set();
+const voando = new Set(), PAG = "_pagina";
 async function envia(id) {
   if (!col || voando.has(id)) return;
   voando.add(id);
   const e = est[id];
   let foi = false;
-  try { await col.doc(id).set({ feito: e.feito, em: e.em }); foi = true; } catch { }
+  try { await col.doc(id).set(id === PAG ? { pag: e.pag, em: e.em } : { feito: e.feito, em: e.em }); foi = true; } catch { }
   voando.delete(id);
   if (!foi) return;
   if (est[id].em === e.em) { delete est[id].pend; guarda(); }
@@ -43,9 +44,12 @@ function pinta() {
   for (const id of ids) {
     const f = feito(id); n += f;
     $$(`[data-id="${id}"]`).forEach(a => a.classList.toggle("feito", f));
-    const b = $(`#p-${id} .feitobt`); b.setAttribute("aria-pressed", f); $("span", b).textContent = f ? "Estudado" : "Marcar como estudado";
+    for (const b of $$(`#p-${id} .feitobt`)) { b.setAttribute("aria-pressed", f); $("span", b).textContent = f ? "Estudado" : "Marcar como estudado"; }
     $(`#prog i[data-t="${id}"]`).className = f ? "sim" : "";
   }
+  const c = $("#cont"), p = est[PAG]?.pag, a = p && $(`.abas a[href="#${CSS.escape(p)}"]`);
+  c.href = "#" + (a ? p : ids[0]);
+  c.textContent = a ? `Continuar em ${ids.indexOf(a.closest("section").dataset.tema) + 1}. ${nome(a.closest("section").dataset.tema)}: ${a.textContent}` : "Começar pela página 1";
   $("#quantos").textContent = n === ids.length ? "Os 24 temas estudados" : `${n} de ${ids.length} temas estudados`;
 }
 (async () => {
@@ -57,10 +61,12 @@ function pinta() {
     col.onSnapshot(s => {
       for (const d of s.docs) {
         const v = d.data();
-        if (ids.includes(d.id) && (!est[d.id] || est[d.id].em < v.em)) est[d.id] = { feito: !!v.feito, em: String(v.em) };
+        if (est[d.id] && est[d.id].em >= v.em) continue;
+        if (ids.includes(d.id)) est[d.id] = { feito: !!v.feito, em: String(v.em) };
+        if (d.id === PAG) est[PAG] = { pag: String(v.pag), em: String(v.em) };
       }
       guarda(); pinta();
-      if (!s.metadata?.fromCache) for (const id of ids) if (est[id]?.pend) envia(id);
+      if (!s.metadata?.fromCache) for (const id of [...ids, PAG]) if (est[id]?.pend) envia(id);
     }, () => { });
   } catch { }
 })();
@@ -96,17 +102,21 @@ function inicio() {
 }
 
 /* ---------- navegação ---------- */
-const ABAS = ["detalhes", "revisar"];
+const ABAS = ["detalhes", "exemplos", "revisar"];
 function onde() {
   const h = location.hash.slice(1);
   if (ids.includes(h)) return [h, "entender"];
-  const m = h.match(/^(.+)-([a-z]+)$/);
-  if (m && ids.includes(m[1]) && ABAS.includes(m[2])) return [m[1], m[2]];
-  return [h === "calendario" ? h : "hoje", ""];
+  const m = h.match(/^(.+)-([a-z]+|\d+)$/);
+  if (m && ids.includes(m[1])) {
+    if (ABAS.includes(m[2])) return [m[1], m[2]];
+    const s = document.getElementById(`s-${h}`);             // #dynamodb-3 é a seção 4.3
+    if (s) return [m[1], s.closest(".aba").dataset.aba, s];
+  }
+  return [h === "calendario" || h === "glossario" ? h : "hoje", ""];
 }
 let atual = "";
 function mostra() {
-  const [p, aba] = onde(), k = p + aba;
+  const [p, aba, sec] = onde(), k = p + aba;
   $$("main > section").forEach(s => s.hidden = s.id !== "p-" + p);
   if (aba) {
     $$(`#p-${p} .aba`).forEach(a => a.hidden = a.dataset.aba !== aba);
@@ -116,11 +126,20 @@ function mostra() {
   $(`#menu a[aria-current]`)?.scrollIntoView({ block: "nearest" });
   document.title = aba ? `${nome(p)} · AWS Data Engineer visual` : "AWS Data Engineer visual";
   fecha(); inicio();
+  some();
+  if (aba) lembra(p + (aba === "entender" ? "" : "-" + aba));
+  if (sec) { atual = k; sec.scrollIntoView(); sec.classList.remove("achei"); void sec.offsetWidth; sec.classList.add("achei"); return; }
   if (k !== atual) {
     const troca = atual && aba && atual.startsWith(p) && ids.includes(p), ab = aba && $(`#p-${p} .abas`);
     if (troca && ab.getBoundingClientRect().top < 0) ab.scrollIntoView(); else if (!troca) scrollTo(0, 0);
     atual = k;
   }
+}
+let espera = 0;
+function lembra(pag) {
+  if (est[PAG]?.pag === pag) return;
+  est[PAG] = { pag, em: new Date().toISOString(), pend: 1 }; guarda(); pinta();
+  clearTimeout(espera); espera = setTimeout(() => envia(PAG), 4000);
 }
 const abre = () => { document.body.classList.add("aberto"); $("#abremenu").setAttribute("aria-expanded", "true"); };
 const fecha = () => { document.body.classList.remove("aberto"); $("#abremenu").setAttribute("aria-expanded", "false"); };
@@ -131,6 +150,7 @@ $("#abrebusca").onclick = () => { abre(); setTimeout(() => $("#busca").focus(), 
 const limpa = s => s.normalize("NFD").replace(/[\u0300-\u036f]/g, "").toLowerCase();
 let indice = null;
 /* texto de um trecho, com espaço entre células e sem o desenho repetido do celular */
+const sem = h => { const c = h.cloneNode(true); $(".num", c)?.remove(); return c.textContent.trim(); };
 function lido(e) {
   const c = e.cloneNode(true);
   $$("svg.pe,h3", c).forEach(z => z.remove());
@@ -139,6 +159,7 @@ function lido(e) {
 }
 function indexa() {
   indice = [];
+  for (const [t, [d, h, o]] of Object.entries(termos)) indice.push({ id: h, aba: "", n: "Glossário", t, x: d, p: 34, el: null, gl: o });
   for (const t of temas) {
     const id = t.dataset.tema, n = nome(id);
     indice.push({ id, aba: "", n, t: n, x: $(".lead", t).textContent, kw: t.dataset.kw, p: 30, el: null });
@@ -152,7 +173,7 @@ function indexa() {
           for (const d of $$("details", e)) indice.push({ id, aba: s, n, t: $("summary", d).textContent, x: lido(d.lastElementChild), p: 0, el: d });
           continue;
         }
-        if (tit || !it) { it = { id, aba: s, n, t: tit ? tit.textContent : n, x: "", p: s ? 4 : 6, el: tit || e }; indice.push(it); }
+        if (tit || !it) { it = { id: tit ? tit.id.slice(2) : id, aba: tit ? "" : s, n: n + (s ? ", " + a.dataset.aba : ""), t: tit ? sem(tit) : n, x: "", p: s ? 4 : 6, el: null }; indice.push(it); }
         if (e !== tit) it.x += " " + lido(e);
       }
     }
@@ -172,7 +193,10 @@ function busca() {
   if (!q) return;
   if (!indice) indexa();
   const ts = q.split(/\s+/);
-  achou = indice.map(i => {
+  /* "4" abre o tema 4 e "4.6" abre a seção 4.6 */
+  const num = q.match(/^(\d{1,2})(?:\.(\d{0,2}))?$/), tema = num && temas[num[1] - 1]?.dataset.tema;
+  const direto = !tema ? [] : indice.filter(i => !i.gl && (num[2] ? i.id === tema + "-" + num[2] : i.kw && i.id === tema));
+  achou = [...direto, ...indice.filter(i => !direto.includes(i)).map(i => {
     let p = i.p;
     for (const t of ts) {
       const a = i.lt.indexOf(t), b = i.lx.indexOf(t);
@@ -180,8 +204,8 @@ function busca() {
       p += a === 0 ? 40 : a > 0 ? 25 : new RegExp("\\b" + t.replace(/[^a-z0-9]/g, "\\$&")).test(i.lx) ? 8 : 1;
     }
     return { i, p };
-  }).filter(Boolean).sort((a, b) => b.p - a.p).slice(0, 14).map(a => a.i);
-  r.innerHTML = achou.length ? achou.map((i, k) => `<a href="#${i.id}${i.aba}" data-k="${k}"><b>${esc(i.t.length > 90 ? i.t.slice(0, 88) + "…" : i.t)}</b><small>${i.t === i.n ? "" : esc(i.n) + (i.aba ? ", " + i.aba.slice(1) : "") + (trecho(i, ts) ? ": " : "")}${trecho(i, ts)}</small></a>`).join("") : "<p>Nada encontrado. Tente o nome do serviço ou uma palavra mais curta.</p>";
+  }).filter(Boolean).sort((a, b) => b.p - a.p).map(a => a.i)].slice(0, 14);
+  r.innerHTML = achou.length ? achou.map((i, k) => `<a href="#${i.id}${i.aba}" data-k="${k}"><b>${esc(i.t.length > 90 ? i.t.slice(0, 88) + "…" : i.t)}</b><small>${i.gl ? esc(i.x) + " Em " + esc(i.gl) + "." : (i.t === i.n ? "" : esc(i.n) + (i.aba ? ", " + i.aba.slice(1) : "") + (trecho(i, ts) ? ": " : "")) + trecho(i, ts)}</small></a>`).join("") : "<p>Nada encontrado. Tente o nome do serviço ou uma palavra mais curta.</p>";
 }
 $("#busca").oninput = busca;
 $("#busca").onkeydown = e => { if (e.key === "Enter") $("#achados a")?.click(); if (e.key === "Escape") { e.target.value = ""; busca(); e.target.blur(); } };
@@ -194,8 +218,29 @@ $("#achados").onclick = e => {
 };
 addEventListener("keydown", e => {
   if (e.key === "/" && !/INPUT|TEXTAREA/.test(document.activeElement.tagName)) { e.preventDefault(); abre(); $("#busca").focus(); }
-  if (e.key === "Escape") fecha();
+  if (e.key === "Escape") { fecha(); some(); }
+  if ((e.key === "ArrowRight" || e.key === "ArrowLeft") && !e.altKey && !e.ctrlKey && !e.metaKey && !e.shiftKey && !document.activeElement.closest("input,pre,.rola"))
+    $(`main > section:not([hidden]) .aba:not([hidden]) .pager a.${e.key === "ArrowRight" ? "prx" : "ant"}`)?.click();
 });
+
+/* ---------- definição ao passar o mouse em um termo ---------- */
+const pop = $("#pop"); let quer = 0;
+function some() { clearTimeout(quer); pop.hidden = true; }
+function aparece(a) {
+  const [d, , o] = termos[a.dataset.g], r = a.getClientRects()[0];
+  pop.replaceChildren(); const b = document.createElement("b"), s = document.createElement("span");
+  b.textContent = a.dataset.g; s.textContent = "Explicado em " + o; pop.append(b, d, s);
+  pop.hidden = false;
+  const w = pop.offsetWidth, h = pop.offsetHeight;
+  const ini = Math.max(12, $("main").getBoundingClientRect().left + 12);
+  pop.style.left = Math.max(ini, Math.min(innerWidth - w - 12, r.left + r.width / 2 - w / 2)) + "px";
+  pop.style.top = (r.top - h - 10 > 8 ? r.top - h - 10 : r.bottom + 10) + "px";
+}
+if (matchMedia("(hover:hover)").matches) {
+  document.addEventListener("mouseover", e => { const a = e.target.closest?.("a.t"); some(); if (a) quer = setTimeout(aparece, 160, a); });
+  addEventListener("scroll", some, { passive: true });
+}
+document.addEventListener("focusin", e => { const a = e.target.closest?.("a.t"); a && a.matches(":focus-visible") ? aparece(a) : some(); });
 
 /* ---------- botões ---------- */
 $$(".feitobt").forEach(b => b.onclick = () => marca(b.closest("section").dataset.tema));

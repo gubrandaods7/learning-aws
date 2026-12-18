@@ -1,0 +1,5 @@
+@@ execucoes
+2027-02-13 ruins=2   DadosBons > Registra | SUCCEEDED 
+2027-02-14 ruins=35  DadosBons > Quarentena > Falhou | FAILED QualidadeBaixa
+na tabela: ['2027-02-13']
+na fila:   ['2027-02-14']

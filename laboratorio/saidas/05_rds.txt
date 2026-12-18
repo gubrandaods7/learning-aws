@@ -1,0 +1,14 @@
+@@ sem
+Seq Scan on pedidos
+blocos lidos: 6400
+Execution Time: 90.938 ms
+@@ com
+Bitmap Heap Scan on pedidos
+blocos lidos: 26
+Execution Time: 0.362 ms
+@@ deadlock
+1 para 2: deadlock detected, transação desfeita
+2 para 1: ok
+@@ ordem
+1 para 2: ok
+2 para 1: ok

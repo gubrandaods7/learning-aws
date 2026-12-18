@@ -1,0 +1,6 @@
+@@ conta
+pelo NAT gateway         US$   932.85 por mês
+endpoint de interface    US$   214.60 por mês
+endpoint de gateway      US$     0.00 por mês
+@@ lint
+cfn-lint: nenhum erro

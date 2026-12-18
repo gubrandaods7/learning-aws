@@ -236,3 +236,30 @@ def colunas(vals, k="proc", rot=None, topo=lambda v: v):
     return '<div class="cl">' + "".join(f'<div><b>{topo(v) if i == 0 else ""}</b><i class="k-{k}" style="height:{max(2, v / m * 130):.0f}px"></i><span>{i + 1}</span></div>' for i, v in enumerate(vals)) + "</div>"
 def svg(w, h, corpo, cap=""): return f'<svg class="solto" viewBox="0 0 {w} {h}" style="max-width:{int(w * 1.22)}px" role="img" aria-label="{esc(cap)}">{corpo}</svg>'
 def tx(x, y, s, sz=14, a="start", c="nt"): return f'<text x="{x}" y="{y}" font-size="{sz}" text-anchor="{a}" class="{c}">{esc(s)}</text>'
+
+# ---------- aba Exemplos, aprofundamento e glossário ----------
+EXEMPLOS, MAIS = {}, {}
+def ex(id, *blocos):
+    """Aba Exemplos. Cada bloco: (título, parte, parte...); parte é texto ou desenho pronto (começa com <)."""
+    assert id not in EXEMPLOS, id; EXEMPLOS[id] = blocos
+def mais(id, *blocos):
+    """Seções a mais no fim da aba Detalhes, no mesmo formato."""
+    assert id not in MAIS, id; MAIS[id] = blocos
+def partes(ps): return "".join(p if p.startswith("<") else f"<p>{rico(p)}</p>" for p in ps)
+def _pinta(lang, src):
+    h = codigo(lang, src); return h[h.index("<pre>"):h.index("</pre>") + 6]
+def cod(arq, trecho):
+    """Trecho de um arquivo de laboratorio/, entre '#@ nome' e '#@'. O que aparece no site é o que roda."""
+    ls = open(f"{AQUI}/laboratorio/{arq}", encoding="utf-8").read().split("\n"); i = next(n for n, l in enumerate(ls) if l.strip() == f"#@ {trecho}")
+    j = next(n for n, l in enumerate(ls) if n > i and l.strip() == "#@"); ls = ls[i + 1:j]; rec = min(len(l) - len(l.lstrip()) for l in ls if l.strip())
+    txt = "\n".join(l[rec:] for l in ls); so_sql = re.fullmatch(r'\w+ = """\n(.*)"""', txt, re.S)
+    return (_pinta("sql", so_sql[1]) if so_sql else _pinta("yaml" if arq.endswith("yaml") else "python", txt)) + f'<p class="arq">laboratorio/{arq}</p>'
+def saida(arq, parte):
+    """Resultado real daquela parte, gravado por laboratorio/rodar_tudo.py."""
+    t = open(f"{AQUI}/laboratorio/saidas/{arq}.txt", encoding="utf-8").read().split("@@ ")
+    return f'<pre class="res">{esc(next(x for x in t if x.split(chr(10))[0] == parte).split(chr(10), 1)[1].rstrip())}</pre>'
+def src(lang, texto): return _pinta(lang, texto)
+def fonte(nome, url): return f'<p class="fonte">Fonte: <a href="{esc(url)}">{esc(nome)}</a></p>'
+def tabela(cab, lin): return "<table><thead><tr>" + "".join(f"<th>{rico(c)}</th>" for c in cab) + "</tr></thead><tbody>" + "".join("<tr>" + "".join(f'<td data-l="{esc(re.sub("[`*]", "", h))}">{rico(c)}</td>' for h, c in zip(cab, l)) + "</tr>" for l in lin) + "</tbody></table>"
+def lista(*its): return "<ul>" + "".join(f"<li>{rico(i)}</li>" for i in its) + "</ul>"
+def passos(*its): return "<ol>" + "".join(f"<li>{rico(i)}</li>" for i in its) + "</ol>"

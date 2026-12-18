@@ -1,0 +1,36 @@
+AWSTemplateFormatVersion: "2010-09-09"
+Transform: AWS::Serverless-2016-10-31
+Description: Valida arquivo que chega e avisa quando falha
+Parameters:
+  Ambiente: { Type: String, AllowedValues: [homolog, prod] }
+Resources:
+  #@ sam
+  Valida:
+    Type: AWS::Serverless::Function
+    Properties:
+      CodeUri: src/
+      Handler: app.valida
+      Runtime: python3.13
+      Timeout: 60
+      MemorySize: 512
+      Policies:
+        - S3ReadPolicy: { BucketName: !Sub "loja-entrada-${Ambiente}" }
+        - SQSSendMessagePolicy: { QueueName: !GetAtt Falhas.QueueName }
+      EventInvokeConfig:
+        MaximumRetryAttempts: 2
+        DestinationConfig: { OnFailure: { Type: SQS, Destination: !GetAtt Falhas.Arn } }
+  Falhas:
+    Type: AWS::SQS::Queue
+    Properties: { MessageRetentionPeriod: 1209600 }        # 14 dias para investigar
+  TemFalha:
+    Type: AWS::CloudWatch::Alarm
+    Properties:
+      Namespace: AWS/SQS
+      MetricName: ApproximateNumberOfMessagesVisible
+      Dimensions: [{ Name: QueueName, Value: !GetAtt Falhas.QueueName }]
+      Statistic: Maximum
+      Period: 300
+      EvaluationPeriods: 1
+      Threshold: 0
+      ComparisonOperator: GreaterThanThreshold
+  #@

@@ -1,0 +1,10 @@
+@@ janela
+10:01 chega: soma na janela 10:00, marca d'água em 09:59
+10:03 chega: soma na janela 10:00, marca d'água em 10:01
+10:06 chega: soma na janela 10:05, marca d'água em 10:04
+10:04 chega: soma na janela 10:00, marca d'água em 10:04
+10:08 chega: soma na janela 10:05, marca d'água em 10:06
+      fecha 10:00 a 10:05: total 120
+10:02 chega: atrasado demais, descartado
+10:13 chega: soma na janela 10:10, marca d'água em 10:11
+      fecha 10:05 a 10:10: total 30

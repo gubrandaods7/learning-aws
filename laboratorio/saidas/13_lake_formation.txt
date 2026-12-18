@@ -1,0 +1,8 @@
+@@ antes
+analista_vendas  pedidos(id, valor, uf); clientes(id, nome)
+antifraude       pedidos(id, valor, uf); clientes(id, nome, cpf)
+rh               folha(id, salario)
+@@ depois
+analista_vendas  pedidos(id, valor, uf); clientes(id, nome); devolucoes(id, motivo)
+antifraude       pedidos(id, valor, uf); clientes(id, nome, cpf); devolucoes(id, motivo)
+rh               folha(id, salario)

@@ -1,0 +1,4 @@
+@@ coleta
+chamadas: p1:200  p2:429  p2:200  p3:503  p3:200  p4:200
+itens:    12 sem repetir: True
+tempo:    1 s

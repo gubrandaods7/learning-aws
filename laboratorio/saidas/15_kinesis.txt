@@ -1,0 +1,12 @@
+@@ chaves
+chave           shard 0  shard 1  shard 2  shard 3
+pais               2000        0        0        0
+uf                  277      939      599      185
+cliente_id          520      485      525      470
+@@ calculo
+calculado: 3   simulador: 3
+@@ reenvia
+tentativa 1: enviou 500, falhou 250
+tentativa 2: enviou 250, falhou 63
+tentativa 3: enviou 63, falhou 0
+gravados sem repetir: True

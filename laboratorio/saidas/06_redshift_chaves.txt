@@ -1,0 +1,8 @@
+@@ dist
+DISTKEY            nó 1     nó 2     nó 3     nó 4   maior ÷ média
+uf              569.032  181.312  113.772  135.884        2,28
+cliente_id      151.567  468.475  165.823  214.135        1,87
+pedido_id       250.006  250.004  249.995  249.995        1,00
+@@ sort
+SORTKEY (dia)   lê   3 de 100 blocos para buscar 7 dias
+sem sort key    lê 100 de 100 blocos para buscar 7 dias

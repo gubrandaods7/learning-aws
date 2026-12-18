@@ -1,0 +1,11 @@
+@@ contrato
+QUEBRA  cliente_id: era bigint, virou string
+QUEBRA  valor: sumiu
+ok      total: coluna nova, não quebra
+ok      canal: coluna nova, não quebra
+@@ impacto
+bronze.pedidos.vl_total
+  └ prata.pedidos.valor
+    └ ouro.receita.total_dia
+      └ painel.diretoria.receita
+    └ ouro.ticket.medio

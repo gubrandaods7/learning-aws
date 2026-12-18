@@ -1,0 +1,7 @@
+@@ rotas
+rota     pedidos  erros  p90_ms
+/pagar         4      2    3100
+/busca         4      0     180
+@@ custo
+painel na tabela grande:  US$  1440.00 por mês
+painel no resumo diário:  US$    67.20 por mês

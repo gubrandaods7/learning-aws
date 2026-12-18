@@ -1,0 +1,9 @@
+@@ bons
+1 ana 99.50 2027-01-28
+2 leo 40.00 2027-01-28
+@@ ruins
+3 None 12.00 | sem cliente
+4 rui doze | valor não é número
+5 bia -7 | valor negativo
+@@ conta
+entraram 6, repetidos 1, bons 2, quarentena 3: 1 + 2 + 3 = 6

@@ -1,0 +1,17 @@
+@@ sessao
+usuario  sessao  cliques  minutos
+ana           1        3       25
+ana           2        2        5
+leo           1        1        0
+leo           2        1        0
+@@ ilhas
+loja    de          ate         dias_seguidos
+loja_a  2027-02-01  2027-02-03       3
+loja_a  2027-02-06  2027-02-07       2
+loja_b  2027-02-01  2027-02-01       1
+loja_b  2027-02-03  2027-02-03       1
+@@ scd
+cliente_id  uf  valido_de   valido_ate
+         9  SP  2026-03-01  2026-11-10
+         9  RJ  2026-11-10  2027-02-20
+         9  BA  2027-02-20  atual

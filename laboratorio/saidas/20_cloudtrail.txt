@@ -1,0 +1,6 @@
+@@ quem
+14:01   ConsoleLogin   leo   203.0.113.7
+14:02   GetTables   leo   203.0.113.7
+14:03   DeleteTable   leo   203.0.113.7
+@@ erros
+painel   EntityNotFoundException   12   14:05

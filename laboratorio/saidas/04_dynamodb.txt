@@ -1,0 +1,11 @@
+@@ perguntas
+cliente 9 inteiro    PED#2026-12-30#101  PED#2027-01-05#102  PED#2027-01-17#103  PERFIL
+pedidos de janeiro   PED#2027-01-05#102  PED#2027-01-17#103
+abertos, pelo GSI    CLI#7 PED#2027-01-16#104  CLI#9 PED#2027-01-17#103
+@@ condicional
+1ª entrega do evento: gravou
+2ª entrega do evento: já existia, ignorou
+@@ quente
+chave = situacao           [19000, 0, 1000, 0]
+chave = situacao#0 a #9    [3000, 4000, 9000, 4000]
+chave = cliente            [5064, 5184, 4976, 4776]

@@ -1,0 +1,9 @@
+@@ pedacos
+1 O cliente pode encerrar a assinatura a qualquer momento pelo aplicativo. O
+2 pelo aplicativo. O valor pago no mês não volta, mas o acesso
+3 mas o acesso continua até o último dia do ciclo.
+@@ cosseno
+0,992  encerramento de assinatura
+0,876  reembolso após cancelar
+0,316  segunda via do boleto
+0,074  prazo de entrega

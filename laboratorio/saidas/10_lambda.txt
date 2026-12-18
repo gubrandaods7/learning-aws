@@ -1,0 +1,7 @@
+@@ valida
+entrada/pedidos 26-01.csv -> bronze/pedidos 26-01.csv  (2 linhas)
+entrada/errado.csv -> quarentena/errado.csv  (colunas ['id;cliente;valor'])
+entrada/vazio.csv -> quarentena/vazio.csv  (arquivo vazio)
+@@ fila
+{"batchItemFailures": [{"itemIdentifier": "m2"}, {"itemIdentifier": "m3"}]}
+gravados: {1: 90, 4: 30}

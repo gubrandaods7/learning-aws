@@ -1,0 +1,9 @@
+@@ plano
+comum      SortMergeJoin      shuffles: 3   ordenações: 2
+broadcast  BroadcastHashJoin  shuffles: 1   ordenações: 0
+mesmo resultado: True
+@@ filtro
+PartitionFilters: (dia#11 = 2027-01-15)
+PushedFilters:    IsNotNull(valor), GreaterThan(valor,400.0)
+@@ particoes
+12288 MB / 128 MB = 96 partições

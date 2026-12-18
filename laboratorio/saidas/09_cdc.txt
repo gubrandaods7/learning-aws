@@ -1,0 +1,6 @@
+@@ cdc
+antes   [(1, 'Ana', 'SP'), (2, 'Leo', 'RJ')]
+depois  [(1, 'Ana', 'BA'), (3, 'Bia', 'PR')]
+@@ confere
+linhas iguais: True
+diferenças:   [(3, 'SC', 'PR')]

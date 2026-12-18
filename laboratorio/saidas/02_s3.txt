@@ -1,0 +1,8 @@
+@@ versoes
+atual   marca de exclusão
+antiga  cafe,3.29
+antiga  cafe,32.90
+@@ depois
+atual   cafe,32.90
+antiga  cafe,3.29
+antiga  cafe,32.90

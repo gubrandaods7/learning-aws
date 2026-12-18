@@ -1,0 +1,8 @@
+@@ acesso
+ler bronze/pedidos       permitido
+gravar prata/pedidos     permitido
+ler bronze/folha         AccessDenied
+apagar bronze/pedidos    AccessDenied
+@@ envelope
+guardado: 30210e396d9b54bd9db8c5b3 ...
+lido:     cpf 123.456.789-09

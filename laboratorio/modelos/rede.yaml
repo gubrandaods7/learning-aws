@@ -1,0 +1,35 @@
+AWSTemplateFormatVersion: "2010-09-09"
+Description: Glue alcanca o RDS e o S3 sem sair para a internet
+Parameters:
+  Vpc: { Type: AWS::EC2::VPC::Id }
+  TabelaDeRotas: { Type: String }
+Resources:
+  #@ grupos
+  GrupoGlue:
+    Type: AWS::EC2::SecurityGroup
+    Properties: { GroupDescription: Jobs do Glue, VpcId: !Ref Vpc }
+  GlueFalaComGlue:                       # sem esta regra, o job nem começa
+    Type: AWS::EC2::SecurityGroupIngress
+    Properties:
+      GroupId: !Ref GrupoGlue
+      SourceSecurityGroupId: !Ref GrupoGlue
+      IpProtocol: tcp
+      FromPort: 0
+      ToPort: 65535
+  GrupoBanco:
+    Type: AWS::EC2::SecurityGroup
+    Properties:
+      GroupDescription: Banco de pedidos
+      VpcId: !Ref Vpc
+      SecurityGroupIngress:              # aceita só o grupo do Glue, nenhum IP
+        - { IpProtocol: tcp, FromPort: 5432, ToPort: 5432, SourceSecurityGroupId: !Ref GrupoGlue }
+  #@
+  #@ endpoint
+  SaidaParaS3:
+    Type: AWS::EC2::VPCEndpoint
+    Properties:
+      VpcId: !Ref Vpc
+      VpcEndpointType: Gateway
+      ServiceName: !Sub com.amazonaws.${AWS::Region}.s3
+      RouteTableIds: [!Ref TabelaDeRotas]
+  #@

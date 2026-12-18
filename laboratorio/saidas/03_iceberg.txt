@@ -1,0 +1,17 @@
+@@ linhas
+1 ana 120.0
+2 leo 95.0
+3 bia 45.0
+4 rui 60.0
+@@ snapshots
+1  append     linhas na tabela:  2   arquivos: 1
+2  append     linhas na tabela:  3   arquivos: 2
+3  overwrite  linhas na tabela:  2   arquivos: 2
+4  append     linhas na tabela:  3   arquivos: 3
+5  append     linhas na tabela:  4   arquivos: 4
+@@ voltou
+1 ana 120.0
+2 leo 80.0
+@@ coluna
+colunas: ['id', 'cliente', 'valor', 'cupom']
+arquivos regravados: 0

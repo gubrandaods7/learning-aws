@@ -1,0 +1,13 @@
+@@ converter
+pedidos.csv                 38.7 MB, 1 arquivo
+lake/ inteiro               22.9 MB, 30 pastas
+lake/dia=2027-01-15/         0.8 MB, é só isto que a consulta de um dia abre
+@@ duplica
+antes                (20000, Decimal('5199960.00'))
+acrescentou de novo  (40000, Decimal('10399920.00'))
+@@ idempotente
+rodada 1             (20000, Decimal('5199960.00'))
+rodada 2             (20000, Decimal('5199960.00'))
+@@ pequenos
+1 arquivo            10 ms     23.6 MB
+3000 arquivos       336 ms     33.2 MB
