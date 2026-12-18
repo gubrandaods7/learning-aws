@@ -1,0 +1,7 @@
+{"Rules": [
+  {"ID": "bronze-esfria", "Status": "Enabled", "Filter": {"Prefix": "bronze/"},
+   "Transitions": [{"Days": 30, "StorageClass": "STANDARD_IA"}, {"Days": 120, "StorageClass": "GLACIER_IR"}],
+   "Expiration": {"Days": 1825}},
+  {"ID": "limpeza", "Status": "Enabled", "Filter": {},
+   "NoncurrentVersionExpiration": {"NoncurrentDays": 30},
+   "AbortIncompleteMultipartUpload": {"DaysAfterInitiation": 7}}]}

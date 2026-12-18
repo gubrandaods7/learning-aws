@@ -1,0 +1,207 @@
+{
+ "1.1": [
+  "Ingerir dados",
+  [
+   "Ler de fontes de streaming: Kinesis, MSK, DynamoDB Streams, DMS, Glue, Redshift",
+   "Ler de fontes em lote: S3, Glue, EMR, DMS, Redshift, Lambda, AppFlow",
+   "Configurar as opções de ingestão em lote",
+   "Consumir APIs de dados",
+   "Agendar com EventBridge, Airflow ou horários em jobs e crawlers",
+   "Disparar por evento: notificações do S3 e EventBridge",
+   "Chamar uma Lambda a partir do Kinesis",
+   "Liberar IPs para conectar às fontes",
+   "Tratar throttling e limites: DynamoDB, RDS, Kinesis",
+   "Gerenciar fan-in e fan-out em streaming",
+   "Reprocessar dados (replay) em pipelines de ingestão",
+   "Diferenciar transações com e sem estado"
+  ]
+ ],
+ "1.2": [
+  "Transformar e processar",
+  [
+   "Otimizar containers: ECS e EKS",
+   "Conectar fontes por JDBC e ODBC",
+   "Integrar dados de várias fontes",
+   "Reduzir o custo do processamento",
+   "Escolher o transformador: EMR, Glue, Lambda ou Redshift",
+   "Converter formatos, como CSV para Parquet",
+   "Diagnosticar falhas e lentidão em transformações",
+   "Criar APIs para expor dados a outros sistemas",
+   "Definir volume, velocidade e variedade",
+   "Usar LLMs no processamento de dados"
+  ]
+ ],
+ "1.3": [
+  "Orquestrar pipelines",
+  [
+   "Montar ETL com Lambda, EventBridge, MWAA, Step Functions e Glue Workflows",
+   "Projetar para desempenho, disponibilidade e tolerância a falhas",
+   "Criar e manter fluxos serverless",
+   "Enviar alertas com SNS e SQS"
+  ]
+ ],
+ "1.4": [
+  "Programação",
+  [
+   "Otimizar código para rodar mais rápido",
+   "Configurar concorrência e desempenho da Lambda",
+   "Usar Python, SQL, Scala e outras linguagens",
+   "Aplicar versionamento, testes, logs e monitoramento",
+   "Implantar com infraestrutura como código",
+   "Empacotar pipelines com AWS SAM",
+   "Montar volumes de armazenamento na Lambda",
+   "Repetir implantações com CloudFormation e CDK",
+   "Descrever CI/CD de pipelines de dados",
+   "Definir computação distribuída",
+   "Descrever estruturas de dados: grafos e árvores"
+  ]
+ ],
+ "2.1": [
+  "Escolher o armazenamento",
+  [
+   "Escolher por custo e desempenho: Redshift, EMR, Lake Formation, RDS, DynamoDB, Kinesis, MSK",
+   "Configurar conforme o padrão de acesso",
+   "Casar serviço e caso de uso: HNSW no Aurora PostgreSQL, MemoryDB para chave e valor",
+   "Integrar ferramentas de migração: Transfer Family",
+   "Acessar dados remotos: consulta federada, views materializadas, Spectrum",
+   "Gerenciar bloqueios (locks) no Redshift e no RDS",
+   "Gerenciar formatos abertos: Apache Iceberg",
+   "Descrever índices vetoriais: HNSW e IVF"
+  ]
+ ],
+ "2.2": [
+  "Catalogar dados",
+  [
+   "Consumir dados por meio de catálogos",
+   "Criar catálogo técnico: Glue Data Catalog e Hive metastore",
+   "Descobrir schemas com crawlers do Glue",
+   "Sincronizar partições com o catálogo",
+   "Criar conexões de origem e destino no Glue",
+   "Criar catálogo de negócio: SageMaker Catalog"
+  ]
+ ],
+ "2.3": [
+  "Ciclo de vida dos dados",
+  [
+   "Carregar e descarregar entre S3 e Redshift",
+   "Mudar a classe de armazenamento com S3 Lifecycle",
+   "Expirar dados por idade com S3 Lifecycle",
+   "Gerenciar versionamento do S3 e TTL do DynamoDB",
+   "Apagar dados por exigência legal ou de negócio",
+   "Proteger com resiliência e disponibilidade"
+  ]
+ ],
+ "2.4": [
+  "Modelar e evoluir schemas",
+  [
+   "Modelar para Redshift, DynamoDB e Lake Formation",
+   "Lidar com mudanças nas características dos dados",
+   "Converter schemas: SCT e DMS Schema Conversion",
+   "Registrar linhagem com SageMaker",
+   "Aplicar índice, partição e compressão",
+   "Descrever vetorização: base de conhecimento do Bedrock"
+  ]
+ ],
+ "3.1": [
+  "Automatizar o processamento",
+  [
+   "Orquestrar com MWAA e Step Functions",
+   "Diagnosticar fluxos gerenciados",
+   "Chamar recursos da AWS por SDK",
+   "Processar com EMR, Redshift e Glue",
+   "Consumir e manter APIs de dados",
+   "Preparar dados com DataBrew e SageMaker Unified Studio",
+   "Consultar com Athena",
+   "Automatizar com Lambda",
+   "Gerenciar eventos e agendamentos no EventBridge"
+  ]
+ ],
+ "3.2": [
+  "Analisar dados",
+  [
+   "Visualizar com DataBrew e Amazon Quick",
+   "Verificar e limpar com Lambda, Athena, Quick, Jupyter e Data Wrangler",
+   "Consultar e criar views em Redshift e Athena",
+   "Explorar com notebooks Spark no Athena",
+   "Comparar provisionado e serverless",
+   "Usar agregação, média móvel, agrupamento e pivot"
+  ]
+ ],
+ "3.3": [
+  "Monitorar pipelines",
+  [
+   "Extrair logs para auditoria",
+   "Implantar registro e monitoramento",
+   "Alertar com notificações",
+   "Diagnosticar desempenho",
+   "Rastrear chamadas de API com CloudTrail",
+   "Manter pipelines em Glue e EMR",
+   "Registrar dados de aplicação no CloudWatch Logs",
+   "Analisar logs com Athena, EMR, OpenSearch e Logs Insights"
+  ]
+ ],
+ "3.4": [
+  "Qualidade dos dados",
+  [
+   "Checar qualidade durante o processamento, como campos vazios",
+   "Definir regras de qualidade",
+   "Investigar consistência",
+   "Descrever técnicas de amostragem",
+   "Tratar distorção de dados (skew)"
+  ]
+ ],
+ "4.1": [
+  "Autenticação",
+  [
+   "Atualizar security groups",
+   "Criar grupos, papéis e endpoints no IAM",
+   "Criar e girar credenciais: Secrets Manager",
+   "Configurar papéis para Lambda, API Gateway, CLI e CloudFormation",
+   "Aplicar políticas a Access Points e PrivateLink",
+   "Diferenciar serviços gerenciados e não gerenciados",
+   "Usar domínios e projetos no SageMaker Unified Studio"
+  ]
+ ],
+ "4.2": [
+  "Autorização",
+  [
+   "Criar políticas IAM próprias",
+   "Guardar credenciais: Secrets Manager e Parameter Store",
+   "Dar acesso a usuários, grupos e papéis no banco",
+   "Gerenciar permissões com Lake Formation",
+   "Aplicar acesso por papel, tag e atributo",
+   "Aplicar o menor privilégio"
+  ]
+ ],
+ "4.3": [
+  "Criptografia e mascaramento",
+  [
+   "Mascarar e anonimizar dados",
+   "Criptografar com KMS",
+   "Criptografar entre contas AWS",
+   "Criptografar em trânsito"
+  ]
+ ],
+ "4.4": [
+  "Logs para auditoria",
+  [
+   "Rastrear chamadas com CloudTrail",
+   "Guardar logs no CloudWatch Logs",
+   "Consultar com CloudTrail Lake",
+   "Analisar com Athena, Logs Insights e OpenSearch",
+   "Integrar serviços para grandes volumes de log, como EMR"
+  ]
+ ],
+ "4.5": [
+  "Privacidade e governança",
+  [
+   "Compartilhar dados, como no Redshift data sharing",
+   "Identificar dados pessoais com Macie e Lake Formation",
+   "Impedir cópia para regiões proibidas",
+   "Ver mudanças de configuração com AWS Config",
+   "Manter a soberania dos dados",
+   "Controlar acesso por projetos do SageMaker Catalog",
+   "Descrever modelos de governança e de compartilhamento"
+  ]
+ ]
+}

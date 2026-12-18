@@ -1,0 +1,482 @@
+[
+ [
+  "Leitura",
+  "“Menor esforço operacional”",
+  "A opção serverless ou gerenciada",
+  "Desconfie de EC2 e de código próprio"
+ ],
+ [
+  "Leitura",
+  "“Menor custo”",
+  "Pagar por uso, Parquet, Spot, Flex ou Lifecycle",
+  "A mais rápida costuma não ser a mais barata"
+ ],
+ [
+  "Leitura",
+  "“Tempo real”, comparado a “quase tempo real”",
+  "Tempo real: Data Streams ou Flink. Quase: Firehose",
+  "Leia a latência pedida antes das opções"
+ ],
+ [
+  "Ingestão",
+  "Vários consumidores ou necessidade de reprocessar",
+  "Kinesis Data Streams ou MSK",
+  "Firehose não guarda histórico para replay"
+ ],
+ [
+  "Ingestão",
+  "Só entregar o fluxo no S3 ou Redshift, com pouca operação",
+  "Amazon Data Firehose",
+  "Data Streams exigiria um consumidor próprio"
+ ],
+ [
+  "Ingestão",
+  "A empresa já usa Kafka ou precisa da API do Kafka",
+  "Amazon MSK",
+  "Kinesis obrigaria a reescrever"
+ ],
+ [
+  "Ingestão",
+  "Janelas de tempo e agregação contínua, com estado",
+  "Managed Service for Apache Flink",
+  "Lambda não guarda estado bem"
+ ],
+ [
+  "Ingestão",
+  "Replicar banco com mudanças contínuas (CDC)",
+  "AWS DMS",
+  "DataSync move arquivos, não mudanças de banco"
+ ],
+ [
+  "Ingestão",
+  "Copiar muitos arquivos de um servidor local",
+  "AWS DataSync",
+  "DMS é para bancos"
+ ],
+ [
+  "Ingestão",
+  "Parceiro envia arquivos por SFTP",
+  "AWS Transfer Family",
+  "Evita manter servidor próprio"
+ ],
+ [
+  "Ingestão",
+  "Trazer dados de SaaS, como Salesforce, sem código",
+  "Amazon AppFlow",
+  "Glue funcionaria, com mais trabalho"
+ ],
+ [
+  "Ingestão",
+  "ProvisionedThroughputExceeded no Kinesis",
+  "Melhorar a chave de partição, dividir shards ou usar modo sob demanda",
+  "Mais consumidores não resolvem a escrita"
+ ],
+ [
+  "Ingestão",
+  "Vários consumidores disputando a leitura do stream",
+  "Enhanced fan-out",
+  "Cada consumidor passa a ter vazão própria"
+ ],
+ [
+  "Transformação",
+  "ETL serverless com Spark",
+  "AWS Glue",
+  "EMR dá mais controle, com mais operação"
+ ],
+ [
+  "Transformação",
+  "Controle fino do Spark ou vários frameworks",
+  "Amazon EMR",
+  "Glue esconde a infraestrutura"
+ ],
+ [
+  "Transformação",
+  "Tarefa curta, por evento, que acaba em minutos",
+  "AWS Lambda",
+  "Para horas de trabalho, use Glue, Batch ou EMR"
+ ],
+ [
+  "Transformação",
+  "Analista quer limpar dados sem programar",
+  "Glue DataBrew",
+  "Glue Studio é voltado a montar jobs"
+ ],
+ [
+  "Transformação",
+  "Processar só os dados novos no Glue",
+  "Job bookmarks",
+  "Sem isso, o job relê tudo"
+ ],
+ [
+  "Transformação",
+  "Job do Glue sem urgência e com custo baixo",
+  "Execução Flex",
+  "O padrão começa mais rápido e custa mais"
+ ],
+ [
+  "Transformação",
+  "Registros duplicados sem chave em comum",
+  "FindMatches do Glue",
+  "DISTINCT só pega cópias idênticas"
+ ],
+ [
+  "Lambda",
+  "Centenas de funções esgotam as conexões do banco",
+  "RDS Proxy",
+  "Classe maior só adia o problema"
+ ],
+ [
+  "Lambda",
+  "Primeira resposta lenta em horário conhecido",
+  "Concorrência provisionada",
+  "A reservada só limita e separa"
+ ],
+ [
+  "Lambda",
+  "Um erro repete o lote inteiro",
+  "`batchItemFailures`",
+  "DLQ só guarda o que falhou"
+ ],
+ [
+  "Orquestração",
+  "Fluxo serverless entre serviços da AWS, com novas tentativas",
+  "Step Functions",
+  "MWAA é mais caro para casos simples"
+ ],
+ [
+  "Orquestração",
+  "A equipe já tem DAGs em Airflow",
+  "Amazon MWAA",
+  "Reescrever em Step Functions dá trabalho"
+ ],
+ [
+  "Orquestração",
+  "Só encadear jobs e crawlers do Glue",
+  "Glue Workflows",
+  "Step Functions serve quando há outros serviços"
+ ],
+ [
+  "Orquestração",
+  "Rodar em horário fixo ou reagir a evento",
+  "Amazon EventBridge",
+  "Ele dispara, mas não controla o fluxo inteiro"
+ ],
+ [
+  "Armazenamento",
+  "SQL eventual sobre arquivos no S3",
+  "Amazon Athena",
+  "Redshift compensa com uso constante"
+ ],
+ [
+  "Armazenamento",
+  "Painéis com muitos `JOIN` e uso constante",
+  "Amazon Redshift",
+  "Athena cobra por dado lido a cada consulta"
+ ],
+ [
+  "Armazenamento",
+  "Busca por chave em milissegundos, em grande escala",
+  "Amazon DynamoDB",
+  "Redshift não serve para acesso por chave"
+ ],
+ [
+  "Armazenamento",
+  "Evolução de schema, ACID ou viagem no tempo no data lake",
+  "Apache Iceberg ou S3 Tables",
+  "Pasta particionada não oferece isso"
+ ],
+ [
+  "Armazenamento",
+  "Consultar S3 pelo Redshift sem carregar",
+  "Redshift Spectrum",
+  "Consulta federada é para bancos RDS e Aurora"
+ ],
+ [
+  "Armazenamento",
+  "Consultar RDS ou Aurora pelo Redshift, ao vivo",
+  "Consulta federada",
+  "Spectrum é só para S3"
+ ],
+ [
+  "Armazenamento",
+  "Busca por semelhança com vetores em PostgreSQL",
+  "Aurora PostgreSQL com pgvector e HNSW",
+  "DynamoDB não é a primeira escolha"
+ ],
+ [
+  "Armazenamento",
+  "Redis como banco principal, sem perder dados",
+  "Amazon MemoryDB",
+  "ElastiCache é cache e pode perder gravações"
+ ],
+ [
+  "Armazenamento",
+  "Relações em vários níveis: fraude, recomendação",
+  "Amazon Neptune",
+  "Banco relacional exigiria muitos `JOIN` recursivos"
+ ],
+ [
+  "Armazenamento",
+  "Compatível com MongoDB, ou com Cassandra",
+  "DocumentDB, ou Keyspaces",
+  "DynamoDB obrigaria a reescrever"
+ ],
+ [
+  "S3",
+  "Padrão de acesso desconhecido",
+  "Intelligent-Tiering",
+  "Standard-IA cobra para recuperar"
+ ],
+ [
+  "S3",
+  "Uso raro, mas abre na hora",
+  "Glacier Instant Retrieval",
+  "Flexible e Deep Archive exigem restaurar"
+ ],
+ [
+  "S3",
+  "Ninguém pode apagar por N anos",
+  "Object Lock em modo compliance",
+  "Governance tem exceção para quem tem permissão"
+ ],
+ [
+  "S3",
+  "Custo do KMS alto com milhões de objetos",
+  "S3 Bucket Key",
+  "SSE-S3 tira o controle da chave"
+ ],
+ [
+  "S3",
+  "Comprovar que a cópia chega em 15 minutos",
+  "Replication Time Control",
+  "AWS Backup roda por agenda"
+ ],
+ [
+  "DynamoDB",
+  "Throttling com a tabela folgada",
+  "Chave de partição com mais valores",
+  "Mais capacidade não ajuda a partição quente"
+ ],
+ [
+  "DynamoDB",
+  "Itens que vencem sozinhos",
+  "TTL",
+  "Uma rotina de exclusão gasta capacidade"
+ ],
+ [
+  "DynamoDB",
+  "Analisar a tabela sem pesar na aplicação",
+  "Exportar para o S3 e usar Athena",
+  "`Scan` disputa capacidade"
+ ],
+ [
+  "DynamoDB",
+  "Leitura repetida em microssegundos",
+  "DAX",
+  "Não acelera gravação"
+ ],
+ [
+  "Redshift",
+  "Tabela dimensão pequena, usada em muitos `JOIN`",
+  "DISTSTYLE ALL",
+  "Evita mover dados entre nós"
+ ],
+ [
+  "Redshift",
+  "Duas tabelas grandes unidas pela mesma coluna",
+  "DISTKEY nessa coluna",
+  "EVEN obrigaria a redistribuir"
+ ],
+ [
+  "Redshift",
+  "Consultas filtram por data",
+  "Sort key na data",
+  "Pula blocos que não interessam"
+ ],
+ [
+  "Redshift",
+  "Carga grande a partir do S3",
+  "COPY com vários arquivos comprimidos",
+  "INSERT linha a linha é lento"
+ ],
+ [
+  "Redshift",
+  "Uso irregular, poucas horas por dia",
+  "Redshift Serverless",
+  "Cluster ligado cobra parado"
+ ],
+ [
+  "Redshift",
+  "Consultas presas na fila no horário de pico",
+  "Concurrency scaling",
+  "Mudar a chave trata execução lenta, não fila"
+ ],
+ [
+  "Redshift",
+  "A mesma agregação roda o dia todo",
+  "View materializada",
+  "View comum calcula de novo"
+ ],
+ [
+  "Redshift",
+  "Carregar cada arquivo assim que chega, sem orquestrador",
+  "Cópia automática (`COPY JOB`)",
+  "Consulta agendada precisa controlar o que já entrou"
+ ],
+ [
+  "Athena",
+  "Consulta cara ou lenta",
+  "Parquet, compressão, partição e menos colunas",
+  "Mais máquinas não é opção no Athena"
+ ],
+ [
+  "Athena",
+  "Milhares de partições deixam a consulta lenta",
+  "Projeção de partições",
+  "Evita buscar cada partição no catálogo"
+ ],
+ [
+  "Athena",
+  "Limitar o gasto por equipe",
+  "Workgroups com limite de dados",
+  "IAM sozinho não limita o volume lido"
+ ],
+ [
+  "Athena",
+  "Muitos arquivos pequenos",
+  "Compactar em arquivos maiores",
+  "Cada arquivo tem custo de abertura"
+ ],
+ [
+  "IA",
+  "Responder com documentos que mudam e citar a fonte",
+  "Base de conhecimento do Bedrock",
+  "Ajuste fino é caro e envelhece"
+ ],
+ [
+  "IA",
+  "Classificar milhões de textos, sem pressa",
+  "Inferência em lote do Bedrock",
+  "Chamada individual custa o dobro"
+ ],
+ [
+  "IA",
+  "Índice vetorial com inclusão constante e menor latência",
+  "HNSW",
+  "IVF perde qualidade com dados novos"
+ ],
+ [
+  "Qualidade",
+  "Barrar linhas ruins dentro do job",
+  "Glue Data Quality, com DQDL",
+  "Macie procura dado pessoal, não erro"
+ ],
+ [
+  "Qualidade",
+  "Uma tarefa do Spark demora muito mais que as outras",
+  "Broadcast, AQE ou sal",
+  "Mais workers não dividem a mesma chave"
+ ],
+ [
+  "Código",
+  "Definir e testar serverless no próprio computador",
+  "AWS SAM",
+  "CloudFormation puro não executa localmente"
+ ],
+ [
+  "Código",
+  "Saber o que vai mudar antes de aplicar",
+  "Change set",
+  "Drift mostra o que mudou por fora"
+ ],
+ [
+  "Segurança",
+  "Restringir linhas e colunas no data lake",
+  "Lake Formation",
+  "Política de bucket só controla arquivos"
+ ],
+ [
+  "Segurança",
+  "Girar senha de banco automaticamente",
+  "Secrets Manager",
+  "Parameter Store não gira sozinho"
+ ],
+ [
+  "Segurança",
+  "Encontrar dados pessoais no S3",
+  "Amazon Macie",
+  "Config olha configuração, não conteúdo"
+ ],
+ [
+  "Segurança",
+  "Ler dado criptografado com KMS em outra conta",
+  "Chave gerenciada pelo cliente, com permissão na chave e no IAM",
+  "A chave gerenciada pela AWS não pode ser compartilhada"
+ ],
+ [
+  "Segurança",
+  "Acessar o S3 sem passar pela internet",
+  "Endpoint de VPC",
+  "NAT passa por rota pública e custa mais"
+ ],
+ [
+  "Rede",
+  "Expor um serviço a outra conta com faixas de IP repetidas",
+  "PrivateLink",
+  "Peering não aceita faixas iguais"
+ ],
+ [
+  "Rede",
+  "Sair sempre com o mesmo IP",
+  "NAT gateway com Elastic IP",
+  "Lambda não recebe IP fixo"
+ ],
+ [
+  "Auditoria",
+  "Quem fez a chamada de API",
+  "AWS CloudTrail",
+  "CloudWatch mostra métricas e logs"
+ ],
+ [
+  "Auditoria",
+  "Como o recurso estava configurado antes",
+  "AWS Config",
+  "CloudTrail mostra a chamada, não o estado"
+ ],
+ [
+  "Auditoria",
+  "Métrica, alarme ou log de aplicação",
+  "Amazon CloudWatch",
+  "CloudTrail é para auditoria de API"
+ ],
+ [
+  "Governança",
+  "Catálogo técnico para Athena, Glue e EMR",
+  "Glue Data Catalog",
+  "Não é feito para busca por áreas de negócio"
+ ],
+ [
+  "Governança",
+  "Catálogo de negócio, com aprovação e linhagem",
+  "SageMaker Catalog",
+  "Glue Data Catalog é técnico"
+ ],
+ [
+  "Governança",
+  "Compartilhar dados do Redshift sem copiar",
+  "Redshift data sharing",
+  "UNLOAD cria cópia que envelhece"
+ ],
+ [
+  "Governança",
+  "Impedir uso de outra região em todas as contas",
+  "SCP",
+  "Config só detecta"
+ ],
+ [
+  "Governança",
+  "Cruzar dados com outra empresa sem mostrá-los",
+  "AWS Clean Rooms",
+  "Data Exchange entrega os dados"
+ ]
+]

@@ -3,19 +3,30 @@
 Site de estudo em português para a certificação **AWS Certified Data Engineer – Associate (DEA-C01)**. São 24 temas numerados, cada um com quatro páginas:
 
 1. **Entender:** fluxogramas e exemplos desenhados, com pouco texto
-2. **Detalhes:** a parte técnica, com tabelas e código
+2. **Detalhes:** a parte técnica, do essencial ao funcionamento interno, com limites, custos, erros comuns e pegadinhas
 3. **Exemplos:** um caso real, com a fonte, e exercícios completos com o resultado da execução
-4. **Revisar:** situações de prova, perguntas rápidas e as fontes oficiais
+4. **Revisar:** situações de prova, perguntas rápidas, questões no formato da prova e as fontes oficiais
 
 São 96 páginas em sequência, e toda seção tem número (4.1, 4.2 e assim por diante). Os termos sublinhados com pontinhos levam à seção que os explica, e o glossário reúne todos.
 
 A página inicial mostra o que estudar no dia, quantos dias faltam para a prova e a página em que você parou.
 
+Além dos temas:
+
+| Página | O que tem |
+|---|---|
+| Mapa da prova | As 120 habilidades do guia oficial, cada uma ligada às seções que a explicam, e o painel **Estou pronto?** |
+| Questões e simulados | 208 questões originais. Dois simulados de 65 questões com cronômetro, um em português e um em inglês, e treino sorteado |
+| Laboratórios | Sete práticas em uma conta da AWS, passo a passo, mais a preparação da conta |
+| Tabela de decisões | 80 sinais de enunciado e a resposta que costumam pedir |
+| Inglês da prova | As frases e palavras que se repetem. A prova não existe em português |
+| Dia da prova | Formato, ritmo e o que fazer quando travar |
+
 Atalhos no computador: `←` e `→` mudam de página, `/` abre a busca. Buscar por `4.6` vai direto à seção 4.6.
 
 ## Como abrir
 
-Baixe o repositório e abra `docs/index.html` no navegador. É um arquivo só e funciona sem internet. Os temas marcados como estudados e a página atual ficam salvos naquele navegador.
+Baixe o repositório e abra `docs/index.html` no navegador. É um arquivo só e funciona sem internet. O progresso (temas, itens do guia, laboratórios e simulados) fica salvo naquele navegador.
 
 Na mesma pasta:
 
@@ -25,7 +36,7 @@ Na mesma pasta:
 | `docs/guia-visual.pdf` | Os mesmos 24 temas em 68 páginas, para imprimir |
 | `docs/aula-fundamentos.html` | Aula interativa sobre formatos, partições e processamento |
 
-## Laboratório
+## Laboratório no seu computador
 
 A pasta `laboratorio/` tem um programa por tema, com o número do tema no nome. Rodam no seu computador, sem conta na AWS e sem custo: os serviços da AWS são simulados pelo [moto](https://github.com/getmoto/moto), e o resto usa DuckDB, Spark, Iceberg e PostgreSQL locais.
 
@@ -45,18 +56,23 @@ Três programas pedem algo a mais:
 | `05_rds.py` | PostgreSQL. Informe a conexão na variável `PG`, como `PG="host=localhost user=postgres"`. Ele só mexe no schema `lab_aws` |
 | `11_glue.py` e `14_spark.py` | Java 17 ou mais novo |
 
+Os arquivos de `laboratorio/aws/` são outra coisa: programas, políticas e modelos usados nos **Laboratórios** do site, que rodam na sua conta da AWS e podem gerar custo. Siga o roteiro de cada um, com a limpeza no fim.
+
 `rodar_tudo.py` executa todos e grava os resultados em `saidas/`, de onde o site os lê. Tempos de execução mudam a cada vez.
 
 ## Como mudar um tema
 
 1. Edite o conteúdo:
    - desenhos e exemplos: `temas/a_guardar.py`, `temas/b_mover.py` ou `temas/c_operar.py`
-   - parte técnica: `detalhes/NN-tema.html`
+   - parte técnica: `detalhes/NN-tema.html` (o essencial) e `profundo/NN-tema.md` (o restante). Entre chaves, no título, vão as habilidades do guia que a seção cobre
+   - questões: `questoes/temas.md`, `questoes/simulado-1.md` e `questoes/simulado-2.md`
+   - laboratórios na AWS: `roteiros/lab-N.md`
+   - inglês e dia da prova: `paginas/`; tabela de decisões: `dados/decisoes.json`
    - casos reais e exercícios: `exemplos/x1_guardar.py`, `exemplos/x2_mover.py` ou `exemplos/x3_operar.py`
    - termos e definições: `glossario.py`
    - perguntas e fontes: `dados/revisao.json`
    - datas: `dados/cronograma.json`
-2. Gere o site de novo:
+2. Gere o site de novo. O programa para se alguma das 120 habilidades ficar sem seção ou sem questão, se uma questão estiver mal formada ou se um link interno não existir:
 
 ```bash
 pip install -r requirements.txt
@@ -83,7 +99,9 @@ As cores têm sempre o mesmo significado: azul processa, verde guarda, laranja m
 - Os resultados na página **Exemplos** vêm da execução dos programas em `laboratorio/`. Os dados são inventados para o exercício.
 - Nada foi executado em uma conta da AWS. O simulador cobre a API, não o desempenho, o preço nem todos os limites do serviço real.
 - Os modelos do CloudFormation passaram no `cfn-lint`, mas não foram implantados.
-- As perguntas são originais. Não há questões copiadas da prova.
+- Os comandos dos laboratórios passaram pelo simulador moto, e a lógica dos programas rodou com os dados do gerador. Nada disso foi executado em uma conta real.
+- As questões são originais, escritas a partir do guia oficial. Não há questões copiadas da prova. O gabarito dos simulados foi resolvido de novo às cegas, mas pelo mesmo autor: se discordar de uma resposta, confira na documentação.
+- Nenhum material garante a aprovação. Antes de marcar a prova, faça também o simulado oficial da AWS, no Skill Builder.
 
 ## Créditos
 

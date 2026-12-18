@@ -3,6 +3,7 @@ const $ = (s, e = document) => e.querySelector(s), $$ = (s, e = document) => [..
 const temas = $$("main > section[data-tema]"), ids = temas.map(t => t.dataset.tema);
 const termos = JSON.parse($("#termos").textContent);
 const nome = id => $(`#menu a[data-id="${id}"] span`).textContent;
+const soltas = $$("main > section:not([data-tema])").map(s => s.id.slice(2)), labs = soltas.filter(s => /^lab-\d$/.test(s));
 const esc = s => String(s).replace(/[&<>"']/g, c => "&#" + c.charCodeAt(0) + ";");
 const cron = JSON.parse($("#cronograma").textContent).map(([dia, titulo, horas, tipo, tem]) => ({ dia, titulo, horas, tipo, tem }));
 
@@ -29,7 +30,8 @@ async function envia(id) {
   voando.add(id);
   const e = est[id];
   let foi = false;
-  try { await col.doc(id).set(id === PAG ? { pag: e.pag, em: e.em } : { feito: e.feito, em: e.em }); foi = true; } catch { }
+  const { pend, ...limpo } = e;
+  try { await col.doc(id).set(limpo); foi = true; } catch { }
   voando.delete(id);
   if (!foi) return;
   if (est[id].em === e.em) { delete est[id].pend; guarda(); }
@@ -44,9 +46,15 @@ function pinta() {
   for (const id of ids) {
     const f = feito(id); n += f;
     $$(`[data-id="${id}"]`).forEach(a => a.classList.toggle("feito", f));
-    for (const b of $$(`#p-${id} .feitobt`)) { b.setAttribute("aria-pressed", f); $("span", b).textContent = f ? "Estudado" : "Marcar como estudado"; }
+    for (const b of $$(`#p-${id} :is(.cab,.fim) .feitobt`)) { b.setAttribute("aria-pressed", f); $("span", b).textContent = f ? "Estudado" : "Marcar como estudado"; }
     $(`#prog i[data-t="${id}"]`).className = f ? "sim" : "";
   }
+  for (const id of labs) {
+    const f = feito(id);
+    $$(`[data-id="${id}"]`).forEach(a => a.classList.toggle("feito", f));
+    for (const b of $$(`#p-${id} :is(.cab,.fim) .feitobt`)) { b.setAttribute("aria-pressed", f); $("span", b).textContent = f ? "Feito" : "Marcar como feito"; }
+  }
+  pronto();
   const c = $("#cont"), p = est[PAG]?.pag, a = p && $(`.abas a[href="#${CSS.escape(p)}"]`);
   c.href = "#" + (a ? p : ids[0]);
   c.textContent = a ? `Continuar em ${ids.indexOf(a.closest("section").dataset.tema) + 1}. ${nome(a.closest("section").dataset.tema)}: ${a.textContent}` : "Começar pela página 1";
@@ -62,11 +70,15 @@ function pinta() {
       for (const d of s.docs) {
         const v = d.data();
         if (est[d.id] && est[d.id].em >= v.em) continue;
-        if (ids.includes(d.id)) est[d.id] = { feito: !!v.feito, em: String(v.em) };
+        if (ids.includes(d.id) || labs.includes(d.id)) est[d.id] = { feito: !!v.feito, em: String(v.em) };
+        else if (/^_(guia|sim[12]|and[12])$/.test(d.id)) est[d.id] = JSON.parse(JSON.stringify(v));
         if (d.id === PAG) est[PAG] = { pag: String(v.pag), em: String(v.em) };
       }
       guarda(); pinta();
-      if (!s.metadata?.fromCache) for (const id of [...ids, PAG]) if (est[id]?.pend) envia(id);
+      /* chegou progresso de outro aparelho, e aqui ainda não começou nada: mostra o que veio */
+      if (!$("#p-simulados").hidden && !$("#p-simulados .qt")) cartoes();
+      if (!$("#p-simulado").hidden && !$("#p-simulado .qt")) simulado(simAtual);
+      if (!s.metadata?.fromCache) for (const id in est) if (est[id].pend) envia(id);
     }, () => { });
   } catch { }
 })();
@@ -112,19 +124,26 @@ function onde() {
     const s = document.getElementById(`s-${h}`);             // #dynamodb-3 é a seção 4.3
     if (s) return [m[1], s.closest(".aba").dataset.aba, s];
   }
-  return [h === "calendario" || h === "glossario" ? h : "hoje", ""];
+  if (/^simulado-[12]$/.test(h)) return ["simulado", ""];
+  if (soltas.includes(h) && h !== "simulado") return [h, ""];
+  if (m && soltas.includes(m[1]) && document.getElementById(`s-${h}`)) return [m[1], "", document.getElementById(`s-${h}`)];
+  return ["hoje", ""];
 }
 let atual = "";
 function mostra() {
-  const [p, aba, sec] = onde(), k = p + aba;
+  const [p, aba, sec] = onde(), k = p === "simulado" ? location.hash : p + aba;
   $$("main > section").forEach(s => s.hidden = s.id !== "p-" + p);
   if (aba) {
     $$(`#p-${p} .aba`).forEach(a => a.hidden = a.dataset.aba !== aba);
     $$(`#p-${p} .abas a`).forEach(a => a.dataset.aba === aba ? a.setAttribute("aria-current", "page") : a.removeAttribute("aria-current"));
   }
-  $$("#menu a").forEach(a => a.dataset.p === p ? a.setAttribute("aria-current", "page") : a.removeAttribute("aria-current"));
+  const mp = labs.includes(p) ? "laboratorios" : p === "simulado" ? "simulados" : p;
+  $$("#menu a").forEach(a => a.dataset.p === mp ? a.setAttribute("aria-current", "page") : a.removeAttribute("aria-current"));
   $(`#menu a[aria-current]`)?.scrollIntoView({ block: "nearest" });
-  document.title = aba ? `${nome(p)} · AWS Data Engineer visual` : "AWS Data Engineer visual";
+  if (p === "simulados") cartoes();
+  if (p === "simulado") simulado(+location.hash.slice(-1));
+  const tp = aba ? nome(p) : $(`#p-${p}`).dataset.nome;
+  document.title = (tp ? tp + " · " : "") + "AWS Data Engineer visual";
   fecha(); inicio();
   some();
   if (aba) lembra(p + (aba === "entender" ? "" : "-" + aba));
@@ -168,7 +187,9 @@ function indexa() {
       let it = null;
       const el = a.dataset.aba === "entender" ? $$(".bloco", a) : [...$(".corpo", a).children];
       for (const e of el) {
+        if (e.matches(".gp")) continue;
         const tit = e.matches(".bloco") ? $("h3", e) : e.matches("h3") ? e : null;
+        if (e.matches(".qz")) continue;
         if (a.dataset.aba === "revisar") {
           for (const d of $$("details", e)) indice.push({ id, aba: s, n, t: $("summary", d).textContent, x: lido(d.lastElementChild), p: 0, el: d });
           continue;
@@ -176,6 +197,16 @@ function indexa() {
         if (tit || !it) { it = { id: tit ? tit.id.slice(2) : id, aba: tit ? "" : s, n: n + (s ? ", " + a.dataset.aba : ""), t: tit ? sem(tit) : n, x: "", p: s ? 4 : 6, el: null }; indice.push(it); }
         if (e !== tit) it.x += " " + lido(e);
       }
+    }
+  }
+  for (const s of $$(".avulsa")) {
+    const id = s.id.slice(2), n = s.dataset.nome, c = $(".corpo", s);
+    if (id === "simulado") continue;
+    let it = { id, aba: "", n, t: n, x: $(".lead", s)?.textContent || "", p: 12, el: null }; indice.push(it);
+    if (!c || id === "mapa") continue;
+    for (const e of c.children) {
+      if (e.matches("h3")) { it = { id: e.id.slice(2), aba: "", n, t: e.textContent, x: "", p: id === "decisoes" ? 7 : 3, el: null }; indice.push(it); }
+      else if (!e.matches(".gp,.fim,.pager")) it.x += " " + lido(e);
     }
   }
   for (const i of indice) { i.x = i.x.replace(/\s+/g, " ").trim(); i.lt = limpa(i.t); i.lx = limpa(i.x); i.lk = limpa(i.kw || ""); }
@@ -220,7 +251,7 @@ addEventListener("keydown", e => {
   if (e.key === "/" && !/INPUT|TEXTAREA/.test(document.activeElement.tagName)) { e.preventDefault(); abre(); $("#busca").focus(); }
   if (e.key === "Escape") { fecha(); some(); }
   if ((e.key === "ArrowRight" || e.key === "ArrowLeft") && !e.altKey && !e.ctrlKey && !e.metaKey && !e.shiftKey && !document.activeElement.closest("input,pre,.rola"))
-    $(`main > section:not([hidden]) .aba:not([hidden]) .pager a.${e.key === "ArrowRight" ? "prx" : "ant"}`)?.click();
+    $(`main > section:not([hidden]) .pager a.${e.key === "ArrowRight" ? "prx" : "ant"}`, $("main > section:not([hidden]) .aba:not([hidden])") || document)?.click();
 });
 
 /* ---------- definição ao passar o mouse em um termo ---------- */
@@ -243,12 +274,13 @@ if (matchMedia("(hover:hover)").matches) {
 document.addEventListener("focusin", e => { const a = e.target.closest?.("a.t"); a && a.matches(":focus-visible") ? aparece(a) : some(); });
 
 /* ---------- botões ---------- */
-$$(".feitobt").forEach(b => b.onclick = () => marca(b.closest("section").dataset.tema));
+$$("section[data-tema] .cab .feitobt, section[data-lab] .cab .feitobt, .fim .feitobt").forEach(b => b.onclick = () => { const { tema, lab } = b.closest("section").dataset; marca(tema || lab); });
 $$(".perg button").forEach(b => b.onclick = () => {
   const d = $$("details", b.closest(".perg").nextElementSibling), ab = d.some(x => !x.open);
   d.forEach(x => x.open = ab); b.textContent = ab ? "Esconder respostas" : "Mostrar todas";
 });
 addEventListener("hashchange", mostra);
 document.addEventListener("visibilitychange", () => document.hidden || inicio());
+/*PROVA*/
 pinta(); mostra();
 }

@@ -3,7 +3,7 @@
 <head>
 <meta charset="utf-8">
 <title>AWS Data Engineer visual</title>
-<meta name="claude:search" content="Site de estudo em português para a certificação AWS Data Engineer Associate (DEA-C01), com 24 temas. Cada tema tem uma página com fluxogramas e exemplos desenhados, uma aba com os detalhes técnicos e código, e uma aba de revisão com situações de prova. A página inicial mostra o que estudar no dia e o calendário até a prova. Visual limpo em preto e branco, com busca e marcação de temas estudados. Também chamado de guia visual, resumo ou apostila.">
+<meta name="claude:search" content="Site de estudo em português para a certificação AWS Data Engineer Associate (DEA-C01), com 24 temas numerados. Cada tema tem quatro páginas: fluxogramas e exemplos desenhados, detalhes técnicos com código, casos reais e revisão com questões no formato da prova. Tem também dois simulados com cronômetro, sete laboratórios na AWS, o mapa das habilidades do guia oficial, tabela de decisões, inglês da prova e glossário. A página inicial mostra o que estudar no dia e o calendário até a prova. Visual limpo em preto e branco, com busca e marcação de temas estudados. Também chamado de guia visual, resumo ou apostila.">
 <meta name="viewport" content="width=device-width,initial-scale=1">
 <style>
 {{fontes}}
@@ -24,9 +24,11 @@
 {{inicio}}
 {{calendario}}
 {{temas}}
+{{praticar}}
 </main>
 <div class="pop" id="pop" role="tooltip" hidden></div>
 <script type="application/json" id="cronograma">{{cronograma}}</script>
+<script type="application/json" id="questoes">{{questoes}}</script>
 <script type="application/json" id="termos">{{glossario}}</script>
 <script>
 {{app}}

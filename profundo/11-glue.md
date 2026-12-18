@@ -1,0 +1,100 @@
+# Catálogo
+## O que o crawler decide por você {2.2.3 2.2.2}
+O crawler agrupa pastas com schema parecido em **uma tabela** e transforma as subpastas em **partições**. Quando ele cria centenas de tabelas no lugar de uma, quase sempre a causa está no S3:
+| Sintoma | Causa | Conserto |
+| Uma tabela por pasta de data | Arquivos com schemas diferentes, ou formatos misturados | Separar por tipo, ou ligar “criar um schema único para cada caminho” |
+| Colunas chamadas `col0`, `col1` | CSV sem cabeçalho reconhecido | Classificador próprio |
+| Colunas `partition_0` | Pastas sem o nome, como `2027/01/` | Usar `ano=2027/mes=01/` |
+| Demora cada vez mais | Relê tudo | Modo só pastas novas, ou por evento do S3, com SQS |
+| Tipo mudou e quebrou a consulta | O crawler atualizou a tabela | Política de mudança: só registrar, sem alterar |
+A ordem dos **classificadores** é: os seus primeiro, depois os prontos (Avro, Parquet, JSON, CSV e outros). O primeiro com certeza total vence.
+## Outros recursos do catálogo {2.2.1 2.2.2 2.2.4}
+- **Índice de partição:** acelera a busca quando a tabela tem centenas de milhares de partições.
+- **Estatísticas de coluna:** ajudam o Athena e o Redshift a escolher a ordem do `JOIN`.
+- **Otimizadores de Iceberg:** compactação, retenção de snapshots e limpeza de órfãos.
+- **Visão multidialeto:** uma definição, usada por Athena, Redshift e Spark, com permissão própria.
+- **Federação:** o catálogo enxerga tabelas de outros catálogos, como S3 Tables e Redshift, sem copiar.
+- **Criptografia:** metadados e senhas de conexão com chave do KMS.
+O **Hive metastore** de um cluster EMR pode ser trocado pelo Data Catalog. Assim, o catálogo sobrevive ao desligamento do cluster e todos os motores enxergam as mesmas tabelas.
+## Conexões {2.2.5 1.2.2 1.2.3}
+| Origem | Como |
+| RDS, Redshift, bancos JDBC | Conexão com VPC, sub-rede, security group e segredo |
+| Kafka, MongoDB, OpenSearch, Snowflake, BigQuery | Conectores nativos |
+| Salesforce, SAP, ServiceNow e outros SaaS | Conexão por OAuth, ou zero-ETL |
+| O que não tem conector | Conector próprio ou do Marketplace |
+| ODBC | Não é do Glue. Serve para a ferramenta de BI ler Athena e Redshift |
+# Jobs
+## DynamicFrame na prática {1.2.5 1.2.6 3.4.1}
+```python
+from awsglue.transforms import ApplyMapping, ResolveChoice, Relationalize
+
+bruto = glueContext.create_dynamic_frame.from_catalog(
+    database="bronze", table_name="pedidos",
+    push_down_predicate="dt = '2027-01-31'",          # lê só esta partição
+    transformation_ctx="bruto")                       # nome que o bookmark usa
+
+# valor veio como texto em alguns arquivos e número em outros
+limpo = ResolveChoice.apply(bruto, specs=[("valor", "cast:double")])
+
+# escolhe, renomeia e converte em um passo só
+certo = ApplyMapping.apply(limpo, mappings=[
+    ("id", "long", "pedido_id", "long"),
+    ("valor", "double", "valor", "decimal(12,2)")])
+```
+| `resolveChoice` | Faz |
+| `cast:tipo` | Converte tudo. O que não dá vira nulo |
+| `make_cols` | Cria uma coluna para cada tipo: `valor_int`, `valor_string` |
+| `make_struct` | Guarda os dois em uma estrutura |
+| `project:tipo` | Fica só com um dos tipos |
+`Relationalize` achata JSON aninhado: uma lista dentro do registro vira **outra tabela**, ligada por chave. É a resposta para “carregar JSON aninhado em banco relacional”.
+## O job falhou: ler a mensagem {1.2.7 3.3.6 3.3.4}
+| Mensagem ou sinal | Causa | Conserto |
+| `Container killed by YARN for exceeding memory limits` | Partição grande demais no executor | Worker com mais memória (R ou G maior), mais partições |
+| `OutOfMemory` no **driver** | Milhões de arquivos para listar, ou `collect()` | `groupFiles`, filtrar antes, `useS3ListImplementation` |
+| `No space left on device` | Shuffle não cabe no disco | Filtrar antes, worker maior, ou guardar o shuffle no S3 |
+| `Could not find S3 endpoint or NAT gateway` | Job em VPC sem caminho para o S3 | Endpoint gateway do S3 na tabela de rotas |
+| `At least one security group must open all ingress ports` | Security group sem regra para si mesmo | Regra de entrada que aponta para o próprio grupo |
+| Uma tarefa dura 10 vezes mais | Skew | Broadcast, sal, ou separar a chave dominante |
+| `ConcurrentRunsExceededException` | O job já está rodando | Aumentar o máximo simultâneo, ou enfileirar |
+**Job insights** e a **Spark UI** mostram em qual linha e etapa o erro nasceu. Os logs ficam no CloudWatch, em `/aws-glue/jobs/`.
+## Baixar a conta {1.2.4 1.4.1}
+1. Leia menos: partição, `push_down_predicate`, bookmark.
+2. Ligue o **Auto Scaling**. Ele solta os workers nas etapas em que não há trabalho.
+3. Use **Flex** no que não tem hora para acabar.
+4. Diminua o tempo limite. O padrão de 48 horas deixa um job travado cobrando por dois dias.
+5. Troque por **Python shell** (1/16 de DPU) ou por Lambda o que não precisa de Spark.
+6. Atualize a versão. As novas trazem Spark mais rápido, e a 6.1 já usa processador Graviton por padrão.
+A cobrança é por segundo, com mínimo de 1 minuto nas versões atuais.
+# Qualidade e preparação
+## Regras DQDL que valem decorar {3.4.1 3.4.2 3.4.3}
+| Regra | Confere |
+| `IsComplete "cliente_id"` | Nenhum nulo |
+| `Completeness "email" > 0.95` | No máximo 5% de nulos |
+| `IsUnique "pedido_id"` | Sem repetição |
+| `ColumnValues "situacao" in ["PAGO", "ABERTO"]` | Só valores da lista |
+| `RowCount > 10000` | A carga não veio vazia |
+| `ReferentialIntegrity "cliente_id" "clientes.id" = 1.0` | Todo pedido tem cliente |
+| `DataFreshness "ts" <= 24 hours` | O dado é recente |
+| `RowCount > avg(last(7)) * 0.5` | Regra dinâmica: compara com as últimas execuções |
+
+| Onde roda | Quando usar |
+| No catálogo | Conferir uma tabela pronta, por agenda |
+| Dentro do job | Barrar antes de gravar, separando as linhas ruins |
+A **detecção de anomalias** aprende o comportamento normal e avisa quando um número foge dele, sem você escrever o limite. O resultado sai para o EventBridge, que pode parar o fluxo e avisar pelo SNS.
+## DataBrew, Glue Studio e Unified Studio {3.1.6 3.2.1 3.2.2 3.4.2}
+| | DataBrew | Glue Studio | SageMaker Unified Studio |
+| Para quem | Analista, sem código | Engenheiro | Equipe inteira, em projetos |
+| Entrega | **Receita** de passos, reaplicável | Job Spark | Notebooks, SQL, ETL visual e modelos no mesmo lugar |
+| Destaque | Perfil dos dados, com nulos, distintos e distribuição | Código editável | Catálogo, permissão e linhagem juntos |
+No DataBrew, guarde quatro nomes: **projeto** (tela interativa, sobre uma amostra), **receita** (os passos), **job de perfil** (estatísticas) e **conjunto de regras** (qualidade). O **SageMaker Data Wrangler** faz algo parecido, voltado a preparar dados para modelos.
+## Dados pessoais dentro do job {4.3.1 4.5.2}
+O transform **Detect PII** procura CPF, e-mail, cartão e outros padrões, por coluna ou célula a célula, e pode só marcar, trocar por texto fixo ou gerar hash. A diferença para o Macie: o **Macie** varre o S3 e aponta onde está o problema, e o **Glue** trata o dado no caminho.
+## Streaming com Glue {1.1.1 1.1.12}
+Lê Kinesis ou Kafka em **microlotes** (a janela padrão é de 100 segundos), guarda a posição em um **checkpoint** no S3 e grava no lake, inclusive em Iceberg. Escolha Glue quando a equipe já escreve Spark e o atraso de segundos serve. Para janela complexa e resposta em milissegundos, Flink.
+# Na hora da prova
+## Pegadinhas deste tema
+- **O bookmark não vê linha alterada.** No S3, ele olha a data do arquivo; no JDBC, uma coluna que só cresce. Para mudança, CDC.
+- **Crawler não transforma nem move dado.** Só escreve metadados.
+- **`MSCK REPAIR TABLE` não resolve** se as pastas não seguem `chave=valor`.
+- **Glue Workflow só encadeia Glue.** Com Lambda ou EMR no meio, é Step Functions.
+- **“Sem escrever código”** é DataBrew ou Glue Studio. “Com a menor mudança no código Spark existente” é EMR ou Glue, conforme a operação desejada.

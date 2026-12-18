@@ -1,0 +1,92 @@
+# Tabelas
+## Três tipos de tabela, três direitos {3.1.7 2.1.5}
+| Tabela | Grava com | Apagar a tabela apaga os dados? |
+| Externa, estilo Hive | `INSERT INTO`, sem `UPDATE` nem `DELETE` | Não, só o registro no catálogo |
+| Iceberg | `INSERT`, `UPDATE`, `DELETE` e `MERGE` | Sim |
+| Criada por CTAS | O CTAS grava, e depois `INSERT INTO` | Não. Os arquivos ficam no S3 |
+```sql
+-- JSON de um por linha, com pasta por dia
+CREATE EXTERNAL TABLE eventos (
+  id string, tela string, valor double,
+  itens array<struct<sku:string, qtd:int>>)
+PARTITIONED BY (dt string)
+ROW FORMAT SERDE 'org.openx.data.jsonserde.JsonSerDe'
+WITH SERDEPROPERTIES ('ignore.malformed.json' = 'true')
+LOCATION 's3://loja-lake/bronze/eventos/';
+```
+O **SerDe** é a peça que sabe ler cada formato. JSON precisa estar com um objeto **por linha**. JSON “bonito”, quebrado em várias linhas, não é lido.
+## Dados aninhados {3.1.7 3.2.3 1.2.6}
+```sql
+SELECT e.id, i.sku, i.qtd
+FROM eventos e
+CROSS JOIN UNNEST(e.itens) AS t(i)
+WHERE e.dt = '2027-02-01';
+
+SELECT json_extract_scalar(corpo, '$.cliente.uf') AS uf, count(*)
+FROM chamadas GROUP BY 1;             -- quando a coluna é texto com JSON dentro
+```
+`UNNEST` transforma uma lista em linhas. O registro com lista **vazia** some, a não ser que você use `LEFT JOIN UNNEST ... ON true`.
+# Custo e desempenho
+## Escrever a consulta certa {3.3.4 1.2.4 1.4.1}
+| Em vez de | Escreva | Por quê |
+| `SELECT *` | Só as colunas | Lê menos em Parquet |
+| `WHERE date(ts) = ...` em tabela particionada por `dt` | `WHERE dt = ...` | Função na coluna impede pular partição |
+| Tabela pequena à esquerda do `JOIN` | Tabela **grande à esquerda** | A da direita vai para a memória de cada nó |
+| `COUNT(DISTINCT x)` | `approx_distinct(x)` | Erro perto de 2%, muito menos memória |
+| `ORDER BY` no resultado inteiro | Com `LIMIT` | Ordenação total passa por um nó só |
+| Vários `LIKE` em sequência | `regexp_like(x, 'a¦b¦c')` | Uma passada só |
+`Query exhausted resources at this scale factor` quer dizer que faltou memória. As saídas: menos colunas, `JOIN` na ordem certa, agregação aproximada, dividir em duas etapas com CTAS.
+Com estatísticas da tabela no Glue, o **otimizador por custo** escolhe a ordem do `JOIN` sozinho.
+## Pagar por dado lido ou por capacidade {3.2.5 1.2.4}
+| | Sob demanda | Capacidade reservada |
+| Paga | Por TB lido | Por DPU reservada, por hora |
+| Fila | Compartilhada, com limite por conta | Só sua |
+| Melhor quando | Uso irregular | Muitas consultas pesadas, ou painel que não pode esperar |
+Uma consulta de dados (DML) tem **30 minutos** por padrão, e dá para pedir aumento até 240. Cada consulta lê no máximo **1 milhão de partições**.
+## Reusar o que já foi calculado {1.2.4 3.2.1}
+- **Reutilização de resultado:** a mesma consulta, dentro do prazo que você definir, volta sem ler nada. Boa para painel que cem pessoas abrem de manhã.
+- **CTAS agendado:** grava a tabela de resumo uma vez por dia, e o painel lê a pequena.
+- **SPICE no Amazon Quick:** importa o resultado, e o painel nem chama o Athena.
+- **Resultado gerenciado:** o Athena guarda a saída por 24 horas sem você criar um bucket para isso.
+# Integrar
+## Notebooks com Spark {3.2.4 3.2.2 3.2.1}
+Crie um **workgroup do tipo Spark** e um notebook. A sessão começa em segundos, sem cluster, e a cobrança é por DPU-hora enquanto ela está aberta.
+```python
+df = spark.sql("SELECT uf, valor, situacao FROM prata.pedidos WHERE dt >= '2027-01-01'")
+df.describe("valor").show()                          # média, desvio, mínimo, máximo
+df.filter("valor < 0").groupBy("situacao").count().show()
+
+import matplotlib.pyplot as plt
+df.groupBy("uf").sum("valor").toPandas().plot.bar(x="uf")
+%matplot plt
+```
+Use notebook para **explorar**: perfil, gráfico, teste de regra. Para rodar todo dia, leve o código para um job do Glue.
+## Consulta federada {1.2.2 1.2.3 2.1.5}
+```desenho
+fluxo({"a": (0, 0, "lupa", "Athena", "um só SELECT", "proc"), "l": (1, 0, "raio", "Conector", "roda em Lambda", "proc"), "d": (2, 0, "db", "DynamoDB, RDS", "e mais de 25 fontes", "store"), "s": (1, 1, "balde", "S3", "tabelas do lake", "store")}, ["a>l", "l>d", "a>s"], "O conector empurra o filtro para a origem quando consegue e grava o excesso em um bucket de apoio.")
+```
+Serve para consulta pontual que junta o lake com um banco. Para rodar toda hora, copie o dado: cada consulta federada pesa na origem e esbarra nos limites da Lambda.
+## Chamar de um programa {3.1.3 3.1.8}
+```python
+q = athena.start_query_execution(
+    QueryString="SELECT uf, sum(valor) FROM ouro.vendas WHERE dt = ? GROUP BY uf",
+    ExecutionParameters=["'2027-02-01'"],
+    WorkGroup="painel",
+    ResultReuseConfiguration={"ResultReuseByAgeConfiguration": {"Enabled": True, "MaxAgeInMinutes": 60}})
+athena.get_query_execution(QueryExecutionId=q["QueryExecutionId"])["QueryExecution"]["Status"]["State"]
+```
+A chamada **não espera**. No Step Functions, use `startQueryExecution.sync`. Fora dele, escute o evento de mudança de estado no EventBridge em vez de ficar perguntando.
+## Quem vê o quê {4.2.4 4.1.5 4.3.2}
+| Camada | Controla |
+| IAM | Quais workgroups e ações a pessoa usa |
+| Glue e Lake Formation | Quais tabelas, colunas e linhas |
+| S3 | Ler os dados e gravar o resultado |
+| KMS | Decifrar dados e cifrar resultado |
+O workgroup pode **impor** as próprias configurações de resultado e criptografia. Assim, ninguém grava a saída em uma pasta pessoal sem cifrar.
+# Na hora da prova
+## Pegadinhas deste tema
+- **`LIMIT` não reduz o custo** de forma confiável, e `CREATE VIEW` não guarda resultado.
+- **Athena não tem índice nem cluster para aumentar.** A resposta está nos arquivos.
+- **Apagar linhas** exige tabela Iceberg. Na tabela comum, só regravando a partição.
+- **DDL não é cobrado.** `ADD PARTITION` e `CREATE TABLE` não leem dado.
+- **“Painel com centenas de usuários o dia todo”** tende a Redshift ou SPICE. “Consulta de vez em quando” é Athena.
