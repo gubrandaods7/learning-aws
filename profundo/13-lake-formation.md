@@ -1,5 +1,6 @@
 # Montar
 ## Do zero à primeira permissão {4.2.4 2.4.1}
+No **modelo do lake**, defina o grão da tabela, as colunas e as partições antes das concessões. Uma linha por venda, partição por dia e CPF restrito são três decisões distintas. O Glue Data Catalog descreve a tabela. O Lake Formation controla o acesso.
 1. Defina um **administrador do data lake**. Ele concede, mas não precisa ler os dados.
 2. **Registre** o local do S3 com um papel IAM. É esse papel que vai ler os arquivos em nome de todos.
 3. Nas configurações, tire o padrão que dá tudo a `IAMAllowedPrincipals` em bancos e tabelas novos.
@@ -16,6 +17,7 @@ Se os arquivos usam SSE-KMS, o papel do registro precisa de `kms:Decrypt`. É o 
 | Amazon Quick | Sim, pelo Athena | Sim, pelo Athena |
 | Acesso direto ao S3 pelo SDK | **Não** | **Não** |
 A última linha explica por que `s3:GetObject` solto na política do analista desmonta o controle.
+Confira também a **saída**. Uma consulta do Athena pode gravar o resultado no S3 com as colunas que o autor podia ler. O Lake Formation não reaplica o filtro nesse arquivo. Separe workgroups e prefixos de resultados por perfil e restrinja o acesso no IAM, S3 e KMS.
 Para programas que só sabem ler S3 direto, existe o **S3 Access Grants**: liga pessoas e grupos do diretório da empresa a prefixos, com credencial temporária.
 # Conceder
 ## Desenhar as etiquetas {4.2.5 4.5.7}
@@ -45,7 +47,7 @@ A expressão aceita comparações simples, não uma consulta inteira. E o filtro
 | Todo mundo vê tudo, apesar das regras | `IAMAllowedPrincipals` ainda presente |
 | Job não consegue **criar** tabela | Falta `DATA_LOCATION_ACCESS` ou `CREATE_TABLE` |
 | Outra conta recebeu, mas não consulta | Convite do RAM pendente, ou sem resource link |
-O **CloudTrail** registra cada `GetDataAccess`, com quem pediu e qual tabela. É a fonte para “provar quem acessou a coluna”.
+O **CloudTrail** registra chamadas como `GetDataAccess`. Para investigar quais colunas foram consultadas, relacione o evento com a consulta do motor, o papel e o horário.
 ## Compartilhar entre contas, passo a passo {4.5.1 4.5.7 4.3.3}
 ```desenho
 fluxo({"p": (0, 0, "balde", "Conta produtora", "dados e catálogo", "store"), "r": (1, 0, "carta", "AWS RAM", "convite", "gov"), "c": (2, 0, "user", "Administrador", "da conta consumidora", "gov"), "l": (3, 0, "tag", "Resource link", "atalho local", "store"), "a": (4, 0, "lupa", "Analista", "consulta no Athena", "proc")}, ["p>r|concede", "r>c|aceita", "c>l|cria", "l>a|concede"], "Nada é copiado. O dado continua no bucket da conta produtora.")

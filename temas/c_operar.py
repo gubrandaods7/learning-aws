@@ -59,8 +59,8 @@ tema("governanca", "Governança e catálogo", "Que dado existe, quem é o dono, 
   ("SageMaker Catalog: o de negócio", "gov", grade(["Pedidos confirmados", ""], [["Dono", "Time de Vendas"], ["Significado", "Só pagos, sem cancelados"], ["Qualidade", "+98%"]], solto=True) + texto("Quem lê são pessoas.")))),
 ("Linhagem: o que quebra se eu mudar isto?", "Alguém quer renomear uma coluna na bronze. A linhagem mostra tudo o que depende dela.",
  fluxo({"b": (0, .5, "tab", "bronze.pedidos", "coluna vl_total", "bad"), "p": (1, .5, "tab", "prata.pedidos", "valor", "move"), "r": (2, 0, "tab", "ouro.receita", "soma por dia", "move"), "t": (2, 1, "tab", "ouro.ticket", "média por cliente", "move"), "d": (3, 0, "graf", "Painel da diretoria", None, "move")}, ["b>p||r", "p>r||r", "p>t||r", "r>d||r"])),
-("O dado não pode sair do Brasil", "Uma SCP vale para a conta inteira, até para administradores.",
- fluxo({"u": (0, .5, "user", "Qualquer pessoa", "ou serviço", "n"), "s": (1, .5, "esc", "SCP de região", "só sa-east-1", "gov"), "o": (2, 0, "ok", "São Paulo", "permitido", "store"), "x": (2, 1, "nao", "Outra região", "negado", "bad")}, ["u>s", "s>o", "s>x||r"], "Feche também as portas laterais: replicação entre regiões, cópia de snapshot e destino dos backups.")),
+("O dado não pode sair do Brasil", "Uma SCP limita as ações dos administradores nas contas-membro. Confira também o destino das cópias.",
+ fluxo({"u": (0, .5, "user", "Papel IAM", "conta-membro", "n"), "s": (1, .5, "esc", "SCP de região", "só sa-east-1", "gov"), "o": (2, 0, "ok", "São Paulo", "avaliar IAM", "store"), "x": (2, 1, "nao", "Outra região", "negado", "bad")}, ["u>s", "s>o", "s>x||r"], "Feche também as portas laterais: replicação entre regiões, cópia de snapshot e destino dos backups.")),
 kw="sagemaker catalog datazone dominio projeto linhagem lineage data mesh soberania scp regiao clean rooms data exchange")
 # ---------------------------------------------------------------- 23
 tema("sql", "SQL que cai na prova", "Função de janela, deduplicação e pivot respondem por quase tudo. Todos os resultados abaixo são de consultas que executei.",

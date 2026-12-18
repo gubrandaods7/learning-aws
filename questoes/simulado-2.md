@@ -164,7 +164,7 @@ A company stores sensor data that is written once and read by many analytics eng
 
 @ 2.1.2 dynamodb
 An application must query orders by customer ID and date range with strongly consistent reads. It must also query orders by product ID, where eventual consistency is acceptable. Which DynamoDB design should be used?
-+ Customer ID as the partition key, order date as the sort key, and a global secondary index on product ID | A tabela dá leitura forte por cliente e data. O GSI atende o produto.
++ Customer ID as the partition key, an ISO timestamp followed by a unique order ID as the sort key, and a global secondary index on product ID | O sufixo impede colisões. A tabela permite leitura forte por cliente e intervalo. O GSI permite leitura eventual por produto.
 - Order ID as the partition key and a Scan for both queries | Lê a tabela inteira.
 - Product ID as the partition key, order date as the sort key, and a global secondary index on customer ID with strongly consistent reads | O GSI não aceita leitura forte.
 - Two separate tables that the application keeps in sync | Código extra e risco de divergência.
@@ -239,13 +239,13 @@ A DynamoDB table uses TTL. A report still shows items whose expiration time pass
 - Increase the table's write capacity | O TTL não usa a sua capacidade.
 - Use strongly consistent reads | O item ainda existe de fato.
 
-@ 2.3.5 governanca
-A customer asks a company to erase all personal data. The data lake uses Apache Iceberg tables in a versioned S3 bucket. After running DELETE on the tables, which additional steps are needed? (Choose TWO.)
-+ Expire the old table snapshots and remove the unreferenced files | Os snapshots antigos ainda apontam para os dados.
-+ Delete the noncurrent object versions in the bucket | O versionamento guarda os arquivos removidos.
-- Rebuild the Glue Data Catalog | O catálogo não guarda os dados.
-- Change the default bucket encryption to SSE-KMS with a customer managed key | Vale para objetos novos, e não apaga nada.
+@ 2.3.5 2.1.7 governanca
+A company uses Athena to delete a customer’s rows from an Apache Iceberg table in a versioned S3 bucket. The current snapshot still uses position delete files. No retention requirement prevents removal. Which steps physically remove the affected data from this table and its object versions? (Choose TWO.)
 - Move the bucket to S3 Glacier Deep Archive | Os dados continuariam lá.
++ Remove the noncurrent S3 versions that contain the deleted data once they are no longer referenced | Mesmo após remover os arquivos da tabela, versões anteriores podem continuar no S3. Preserve as demais versões.
++ Rewrite affected data files to apply the deletes, expire eligible old snapshots, and remove unreferenced files | A exclusão do Athena pode preservar os bytes no arquivo original. Confirme que os arquivos afetados foram reescritos antes da limpeza.
+- Change the default bucket encryption to SSE-KMS with a customer managed key | Vale para objetos novos, e não apaga nada.
+- Rebuild the Glue Data Catalog | O catálogo não guarda os dados.
 
 @ 2.3.6 rds
 A production Aurora database must survive the loss of an entire AWS Region with minimal data loss and provide low-latency reads in the second Region. Which feature should be used?
@@ -277,10 +277,10 @@ A company is building a question-answering application over internal documents w
 
 # Domínio 3
 @ 3.1.2 orquestracao
-In an Amazon MWAA environment, tasks remain in the queued state for a long time during the morning peak. CPU usage on existing workers is at 100%. Which change should be made?
+In an Amazon MWAA environment, tasks remain queued during the morning peak. The environment has reached its configured worker limit, all workers are at 100% CPU, and the DAG allows more parallel tasks. Which change should be made?
+- Disable remote logging for the workers and the scheduler | Não libera capacidade de execução.
 + Increase the maximum number of workers | Mais workers para executar as tarefas enfileiradas.
 - Increase the number of DAG files | Aumenta a carga.
-- Disable remote logging for the workers and the scheduler | Não libera capacidade de execução.
 - Set catchup to True | Criaria mais execuções.
 
 @ 3.1.4 emr-spark
@@ -327,8 +327,8 @@ A report needs one row per store and one column per quarter with the total sales
 
 @ 3.3.1 logs
 A company must keep AWS CloudTrail logs for 7 years and must prove that the files were not modified. Which combination of actions meets these requirements? (Choose TWO.)
-+ Create a trail that delivers logs to an S3 bucket with log file integrity validation enabled | A validação assina os arquivos e revela alteração.
-+ Enable S3 Object Lock on the bucket in compliance mode | Impede apagar ou alterar durante o prazo.
++ Deliver the trail to Amazon S3, enable log file integrity validation, and validate the files for the audit period | O CloudTrail gera resumos assinados. Verifique os arquivos contra esses resumos.
++ Configure a seven-year default retention period in S3 Object Lock compliance mode on the destination bucket | As novas versões ficam protegidas durante o período de retenção.
 - Use the CloudTrail event history in the console and download it as a CSV file at the end of every quarter | Guarda só 90 dias.
 - Send the logs to Amazon SQS | A fila guarda no máximo 14 dias.
 - Enable Amazon S3 Transfer Acceleration | Acelera envio.
@@ -341,11 +341,11 @@ A data team must receive an email when an AWS Glue job fails. Which solution req
 - An Amazon Athena query over the job logs | Não envia aviso sozinha.
 
 @ 3.3.4 kinesis
-The IteratorAgeMilliseconds metric of a Lambda function that reads from a Kinesis stream increases steadily. The function has no errors and takes 2 seconds for each batch of 100 records. What does this indicate, and what should be done?
-+ The consumer is falling behind; increase the batch size or the parallelization factor | Processa menos do que chega, e mais paralelismo por shard resolve.
+The IteratorAge metric in the AWS/Lambda namespace increases steadily for a function consuming a Kinesis stream. The function has no errors and takes 2 seconds per batch of 100 records. What does this indicate, and what should be tried?
 - The producer is being throttled on a hot shard; change the partition key to a column with more distinct values | Isso apareceria na gravação.
-- The stream is empty; reduce the number of shards | Um stream vazio não faz a idade subir assim.
 - The records are corrupt; enable a dead-letter queue | Não há erros.
+- The stream is empty; reduce the number of shards | Um stream vazio não faz a idade subir assim.
++ The consumer is falling behind. Test a larger batch size or a higher parallelization factor | A idade crescente sinaliza atraso. Meça a duração, a concorrência disponível e a distribuição das chaves ao ajustar o consumo.
 
 @ 3.3.6 glue
 After a schema change in the source, an AWS Glue job fails because a column contains both integers and strings. Which approach handles the problem inside the job?
@@ -362,10 +362,10 @@ A Lambda function writes structured JSON logs. The team wants a custom metric fo
 - An S3 Inventory report | Lista objetos.
 
 @ 3.4.2 glue
-A data engineer needs a rule that fails if more than 5% of the values in the email column are missing. Which Data Quality Definition Language (DQDL) rule should be used?
-+ Completeness "email" > 0.95 | Exige mais de 95% de preenchimento.
+An AWS Glue data quality rule must allow up to 5% null values in the email column and fail above that threshold. Which Data Quality Definition Language (DQDL) rule should be used?
+- Completeness "email" > 0.95 | Reprova também o caso permitido de exatamente 95% de preenchimento.
++ Completeness "email" >= 0.95 | Com 95 preenchidos em 100, exatamente 5% são nulos e a regra deve passar.
 - IsComplete "email" | Falha com qualquer nulo.
-- IsUnique "email" | Verifica repetição.
 - ColumnLength "email" > 5 | Verifica tamanho do texto.
 
 @ 3.4.5 diagnostico
@@ -376,7 +376,7 @@ In a Spark join, 45% of the rows have a null join key, and one task runs for an 
 - Use a cross join | Combina tudo com tudo.
 
 # Domínio 4
-@ 4.1.2 seguranca
+@ 4.1.2 4.1.4 seguranca
 A data engineer can create AWS Glue jobs but receives an access denied error when assigning an IAM role to a job. Which permission is missing from the engineer's policy?
 + iam:PassRole for the role | É o que permite entregar um papel a um serviço.
 - iam:CreateUser | Cria usuários.
@@ -453,9 +453,9 @@ A company wants to give another AWS account live, read-only access to a schema i
 - The consumer creates a federated query to the producer | Só para RDS e Aurora.
 - The producer shares an encrypted snapshot, and the consumer restores it as a new cluster and refreshes it every night | Também é cópia.
 
-@ 4.5.5 governanca
-A company must guarantee that backups of regulated data never leave the eu-central-1 Region. Which control PREVENTS violations across all accounts in the organization?
-+ A service control policy that denies backup copy and replication actions to other Regions | Barra a ação em todas as contas.
+@ 4.5.5 4.5.3 governanca
+An organization must prevent IAM users and roles in member accounts from copying regulated backups to other Regions. Which control is preventive?
++ Apply service control policies that deny applicable cross-Region copy operations and restrict permitted backup destinations | Restrinja ações e destinos por serviço. Revise também planos existentes, papéis vinculados a serviços e a conta de gerenciamento, que exigem controles próprios.
 - An AWS Config rule, deployed with an aggregator, that detects backup copies and replicas in other Regions and sends an alert | Detecta depois.
 - Amazon Macie with a scheduled job | Procura dado sensível.
 - AWS KMS encryption with automatic key rotation | Não controla a região.

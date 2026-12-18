@@ -6,7 +6,7 @@ fluxo({"e": (0, 0, "arq", "Chegada", "nome, tamanho, schema", "proc"), "b": (1, 
 A **quarentena** útil guarda a linha original, a regra violada, o arquivo e a data. Sem o motivo, vira um depósito que ninguém abre.
 ## Investigar dois números que não batem {3.4.3 3.2.2}
 1. **Mesma pergunta?** Data do pedido ou do pagamento? Com ou sem cancelado?
-2. **Mesmo período e fuso?** Compare por dia. Se a diferença está só nas pontas, é fuso.
+2. **Mesmo período e fuso?** Compare por dia. Se a diferença está só nas pontas, confira o fuso e os limites do intervalo.
 3. **Mesma quantidade de linhas?** Conte dos dois lados, por dia.
 4. **Mesmas chaves?** Liste o que existe de um lado só.
 5. **Mesmos valores?** Compare a soma e, depois, linha a linha nas chaves comuns.
@@ -24,7 +24,7 @@ WHERE o.n IS DISTINCT FROM d.n OR o.total IS DISTINCT FROM d.total;
 | Kinesis | Shard quente | Chave com mais valores |
 | DynamoDB | Partição quente | Sufixo, chave composta |
 | Athena | Um arquivo enorme, bucket desigual | Dividir arquivos, outra coluna de bucket |
-O caso mais comum é o **nulo**: todos os registros sem cliente vão para o mesmo lugar. Filtre antes do `JOIN`, já que nulo não casa com ninguém.
+O caso mais comum é o **nulo**: todos os registros sem cliente vão para o mesmo lugar. Filtre antes de um `INNER JOIN` por igualdade se essas linhas puderem ser descartadas. Em um `LEFT JOIN`, removê-las do lado esquerdo pode alterar o resultado.
 ## Amostragem: qual e quando {3.4.4}
 | Técnica | Como | Quando |
 | Aleatória simples | Todos têm a mesma chance | Dado homogêneo |
@@ -80,6 +80,7 @@ O que permite tudo isso é ter cada job recebendo a **data como parâmetro** e s
 | Step Functions e EventBridge | Controla a sequência, ou dispara |
 | Macie e Lake Formation | Encontra, ou restringe |
 | CloudTrail e CloudWatch | Quem fez, ou como está |
+| AWS Config e Well-Architected Tool | O Config registra configurações de recursos. O Well-Architected Tool orienta a revisão de riscos da arquitetura e o plano de melhoria |
 | DMS e DataSync | Banco, ou arquivos |
 | Secrets Manager e Parameter Store | Gira senha, ou guarda configuração |
 | DataBrew e Data Wrangler | Limpeza geral, ou preparo para modelo |

@@ -1,7 +1,7 @@
 @@ regras
-FALHOU   99,85%  IsUnique "pedido_id"
-passou   98,00%  Completeness "cliente_id" > 0.95
+FALHOU   99,70%  IsUnique "pedido_id"
+passou   98,00%  Completeness "cliente_id" >= 0.95
 FALHOU   99,50%  ColumnValues "valor" >= 0
-passou   99,00%  ColumnValues "uf" matches "[A-Z]{2}"
+passou   99,00%  ColumnValues "uf" matches "[A-Z]{2}" with threshold >= 0.98
 passou  100,00%  DataFreshness "ts" <= 24 hours
 nota: 3 de 5 regras

@@ -38,6 +38,11 @@ FROM chamadas GROUP BY 1;             -- quando a coluna é texto com JSON dentr
 `Query exhausted resources at this scale factor` quer dizer que faltou memória. As saídas: menos colunas, `JOIN` na ordem certa, agregação aproximada, dividir em duas etapas com CTAS.
 Com estatísticas da tabela no Glue, o **otimizador por custo** escolhe a ordem do `JOIN` sozinho.
 ## Pagar por dado lido ou por capacidade {3.2.5 1.2.4}
+| Necessidade | Recurso |
+| Investigar por que a fatura subiu | **AWS Cost Explorer**. Compare períodos e agrupe por serviço ou conta |
+| Avisar quando o gasto real ou previsto passar do alvo | **AWS Budgets**. Um alerta de orçamento pode chegar com atraso |
+| Cancelar uma consulta que exceda o limite de leitura | Limite por consulta no **workgroup** do Athena. Os bytes já lidos são cobrados |
+
 | | Sob demanda | Capacidade reservada |
 | Paga | Por TB lido | Por DPU reservada, por hora |
 | Fila | Compartilhada, com limite por conta | Só sua |
@@ -61,6 +66,7 @@ df.groupBy("uf").sum("valor").toPandas().plot.bar(x="uf")
 %matplot plt
 ```
 Use notebook para **explorar**: perfil, gráfico, teste de regra. Para rodar todo dia, leve o código para um job do Glue.
+`describe` mostra contagem de valores não nulos, média e extremos. Compare a contagem da coluna com `df.count()`. Antes de descartar um valor alto, confira a unidade e o registro de origem. Um valor raro pode ser válido.
 ## Consulta federada {1.2.2 1.2.3 2.1.5}
 ```desenho
 fluxo({"a": (0, 0, "lupa", "Athena", "um só SELECT", "proc"), "l": (1, 0, "raio", "Conector", "roda em Lambda", "proc"), "d": (2, 0, "db", "DynamoDB, RDS", "e mais de 25 fontes", "store"), "s": (1, 1, "balde", "S3", "tabelas do lake", "store")}, ["a>l", "l>d", "a>s"], "O conector empurra o filtro para a origem quando consegue e grava o excesso em um bucket de apoio.")

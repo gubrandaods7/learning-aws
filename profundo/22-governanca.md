@@ -9,6 +9,7 @@ fluxo({"d": (0, 0, "globo", "Domínio", "a empresa", "gov"), "u": (1, 0, "pasta"
 | Perfil de projeto | Define quais ferramentas o projeto recebe ao nascer |
 | Política de autorização | Na unidade de domínio: quem pode criar projeto, glossário e subunidade |
 | Papéis no projeto | Dono administra; colaborador trabalha |
+O **domínio** reúne a governança da organização. Uma **unidade de domínio** delega decisões a uma área. O **projeto** reúne pessoas, ferramentas e os ativos que produz ou consome.
 ## O que melhora um ativo no catálogo {2.2.6 4.5.6}
 1. **Nome de negócio** e descrição. O serviço sugere os dois com IA, e o dono revisa.
 2. Termos do **glossário**, ligados a colunas.
@@ -16,6 +17,10 @@ fluxo({"d": (0, 0, "globo", "Domínio", "a empresa", "gov"), "u": (1, 0, "pasta"
 4. **Nota de qualidade**, vinda do Glue Data Quality.
 5. **Linhagem**, capturada dos jobs.
 A **fonte de dados** do projeto importa tabelas do Glue e do Redshift por agenda, e as mudanças de schema viram versões novas do ativo.
+1. O produtor confere a versão, o responsável, a descrição e o nível de qualidade antes de publicar o ativo.
+2. O projeto consumidor encontra o ativo e solicita uma **assinatura**, informando o uso pretendido.
+3. O responsável avalia o pedido. Para ativos com concessão gerenciada, a plataforma provisiona o acesso. Nas demais fontes, confirme a concessão com o responsável pelo sistema.
+4. Ao revogar, confira a remoção da permissão na origem e repita a consulta como consumidor. Outra concessão independente pode manter o acesso.
 ## Catálogo técnico e de negócio, lado a lado {2.2.2 2.2.6 2.2.1}
 | | Glue Data Catalog | SageMaker Catalog |
 | Pergunta | Como leio esta tabela? | O que existe, posso confiar, como peço? |
@@ -27,16 +32,17 @@ A **fonte de dados** do projeto importa tabelas do Glue e do Redshift por agenda
 ## Duas linhagens, dois usos {2.4.4}
 | | SageMaker Catalog | SageMaker ML Lineage Tracking |
 | Acompanha | Tabelas, colunas, jobs, painéis | Dados de treino, experimentos, modelos, endpoints |
-| Como captura | Sozinho, do Glue e do Redshift, e por eventos **OpenLineage** | Sozinho, dos jobs do SageMaker |
+| Como captura | Integrações configuradas com Glue e Redshift ou eventos **OpenLineage** | Sozinho, dos jobs do SageMaker |
 | Responde | “Se eu mudar esta coluna, o que quebra?” | “Com que dados este modelo foi treinado?” |
-**OpenLineage** é um padrão aberto. Com ele, Airflow, dbt e Spark de fora da AWS também aparecem no grafo.
+**OpenLineage** descreve a execução, o job, as entradas e as saídas. Um job externo pode enviar o evento ao domínio com `PostLineageEvent`. Para descobrir o impacto de renomear uma coluna, siga as saídas no grafo. Para localizar a origem de um erro, siga as entradas. O detalhe por coluna depende dos metadados enviados.
 # Regras e privacidade
 ## Manter o dado no país {4.5.5 4.5.3}
 Soberania tem três camadas, e a questão costuma testar a que falta:
 | Camada | Controle |
-| **Impedir** | SCP com `aws:RequestedRegion`, política do Control Tower |
+| **Impedir** | SCP para limitar regiões e operações, mais controles de destino em cada serviço |
 | **Detectar** | Regra do Config: bucket com replicação para fora, snapshot copiado |
 | **Comprovar** | CloudTrail, relatório do Audit Manager, documentos no AWS Artifact |
+`aws:RequestedRegion` avalia a região da **chamada**. Uma chamada à API `PutBucketReplication` feita na região permitida ainda pode configurar uma réplica fora dela. Restrinja a permissão `s3:PutReplicationConfiguration`, revise regras existentes e valide os destinos de backups. Teste tanto uma operação local permitida quanto uma cópia para fora.
 Por onde o dado escapa sem ninguém perceber:
 - Replicação do S3 e tabelas globais do DynamoDB.
 - Cópia de snapshot do RDS, do Redshift ou do EBS para outra região.
@@ -49,12 +55,13 @@ Por onde o dado escapa sem ninguém perceber:
 | Interna | Vendas por loja | Acesso por papel |
 | Confidencial | Cadastro de clientes | KMS próprio, coluna restrita, auditoria |
 | Restrita | Saúde, biometria | Tudo acima, conta separada, acesso com prazo |
-Para cada classe, defina quanto tempo **deve** guardar e quando **deve** apagar. As duas obrigações existem, e o lifecycle com Object Lock atende a ambas.
+Para cada classe, defina quanto tempo **deve** guardar e quando **deve** apagar. O Object Lock protege versões durante a retenção. O Lifecycle pode expirar as versões elegíveis depois. Confira versões antigas e cópias.
 ## Modelos de governança {4.5.7}
 | Modelo | Quem decide | Vantagem | Risco |
 | Centralizado | Um time de dados | Padrão único | Vira fila |
 | Descentralizado | Cada área | Rápido | Cada um faz de um jeito |
 | **Federado** | O centro define regras, as áreas executam | Equilíbrio | Exige automação |
+Se a equipe central define as classes de sensibilidade e cada domínio aprova o acesso às próprias tabelas, o modelo é **federado**. Se a equipe central também decide cada pedido, é **centralizado**.
 Um quadro de governança responde a seis perguntas: quem é o dono, o que significa, qual a qualidade, quem acessa, por quanto tempo fica e de onde veio.
 | Papel | Responsabilidade |
 | Dono do dado | Responde pelo negócio e aprova acesso |
@@ -74,5 +81,5 @@ Um quadro de governança responde a seis perguntas: quem é o dono, o que signif
 - **DataZone** é o nome da base do SageMaker Catalog. Os dois nomes podem aparecer.
 - **Publicar não dá acesso.** É preciso assinar e ser aprovado.
 - **“Catálogo para Athena”** é o do Glue, mesmo que a questão fale em “catálogo de dados da empresa”.
-- **SCP não alcança a conta de gerenciamento** da organização.
+- **SCP** limita identidades nas contas-membro, inclusive o usuário raiz. Não alcança a conta de gerenciamento nem papéis vinculados a serviços.
 - **Criptografia não resolve soberania.** Dado cifrado em outra região continua fora do país.

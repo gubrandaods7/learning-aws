@@ -16,6 +16,7 @@ A ordem dos **classificadores** é: os seus primeiro, depois os prontos (Avro, P
 - **Federação:** o catálogo enxerga tabelas de outros catálogos, como S3 Tables e Redshift, sem copiar.
 - **Criptografia:** metadados e senhas de conexão com chave do KMS.
 O **Hive metastore** de um cluster EMR pode ser trocado pelo Data Catalog. Assim, o catálogo sobrevive ao desligamento do cluster e todos os motores enxergam as mesmas tabelas.
+Se a tabela aparece, mas a consulta volta vazia, confira o caminho `Location`, os arquivos e as partições registradas. Com projeção de partições, compare o padrão projetado com as pastas reais. Se aparecer `AccessDenied`, confira as permissões no catálogo, no Lake Formation, no S3 e na chave KMS.
 ## Conexões {2.2.5 1.2.2 1.2.3}
 | Origem | Como |
 | RDS, Redshift, bancos JDBC | Conexão com VPC, sub-rede, security group e segredo |
@@ -23,6 +24,7 @@ O **Hive metastore** de um cluster EMR pode ser trocado pelo Data Catalog. Assim
 | Salesforce, SAP, ServiceNow e outros SaaS | Conexão por OAuth, ou zero-ETL |
 | O que não tem conector | Conector próprio ou do Marketplace |
 | ODBC | Não é do Glue. Serve para a ferramenta de BI ler Athena e Redshift |
+Para criar uma **conexão JDBC**, informe a URL do banco, a referência ao segredo, a sub-rede e o security group. Teste com o papel do Glue. Use a conexão no crawler para descobrir as tabelas ou no job para ler e gravar. Um teste de conexão bem-sucedido ainda exige que o usuário do banco tenha acesso à tabela escolhida.
 # Jobs
 ## DynamicFrame na prática {1.2.5 1.2.6 3.4.1}
 ```python
@@ -69,7 +71,7 @@ A cobrança é por segundo, com mínimo de 1 minuto nas versões atuais.
 ## Regras DQDL que valem decorar {3.4.1 3.4.2 3.4.3}
 | Regra | Confere |
 | `IsComplete "cliente_id"` | Nenhum nulo |
-| `Completeness "email" > 0.95` | No máximo 5% de nulos |
+| `Completeness "email" >= 0.95` | No máximo 5% de nulos |
 | `IsUnique "pedido_id"` | Sem repetição |
 | `ColumnValues "situacao" in ["PAGO", "ABERTO"]` | Só valores da lista |
 | `RowCount > 10000` | A carga não veio vazia |
@@ -80,6 +82,8 @@ A cobrança é por segundo, com mínimo de 1 minuto nas versões atuais.
 | Onde roda | Quando usar |
 | No catálogo | Conferir uma tabela pronta, por agenda |
 | Dentro do job | Barrar antes de gravar, separando as linhas ruins |
+**Completude** mede valores não nulos. Com 95 preenchidos em 100, `>= 0.95` passa e `> 0.95` falha. Em CSV, uma coluna de texto pode conter `''` ou espaços e passar em `IsComplete`. Se o campo for obrigatório, remova espaços nas pontas e converta vazios em nulo antes da regra.
+A regra mede. O job decide o que fazer com o resultado. Separe linhas inválidas em quarentena e bloqueie a publicação se o lote inteiro falhar no limite de qualidade.
 A **detecção de anomalias** aprende o comportamento normal e avisa quando um número foge dele, sem você escrever o limite. O resultado sai para o EventBridge, que pode parar o fluxo e avisar pelo SNS.
 ## DataBrew, Glue Studio e Unified Studio {3.1.6 3.2.1 3.2.2 3.4.2}
 | | DataBrew | Glue Studio | SageMaker Unified Studio |
@@ -87,13 +91,14 @@ A **detecção de anomalias** aprende o comportamento normal e avisa quando um n
 | Entrega | **Receita** de passos, reaplicável | Job Spark | Notebooks, SQL, ETL visual e modelos no mesmo lugar |
 | Destaque | Perfil dos dados, com nulos, distintos e distribuição | Código editável | Catálogo, permissão e linhagem juntos |
 No DataBrew, guarde quatro nomes: **projeto** (tela interativa, sobre uma amostra), **receita** (os passos), **job de perfil** (estatísticas) e **conjunto de regras** (qualidade). O **SageMaker Data Wrangler** faz algo parecido, voltado a preparar dados para modelos.
+No **DataBrew**, abra o perfil da amostra e veja a distribuição. Se `SP` e `sp ` aparecem em barras separadas, salve na receita os passos de remover espaços e converter para maiúsculas. Execute a receita no conjunto completo e confira contagens, nulos e valores distintos. No **Unified Studio**, a mesma conferência pode ser feita com SQL ou notebook no projeto.
 ## Dados pessoais dentro do job {4.3.1 4.5.2}
 O transform **Detect PII** procura CPF, e-mail, cartão e outros padrões, por coluna ou célula a célula, e pode só marcar, trocar por texto fixo ou gerar hash. A diferença para o Macie: o **Macie** varre o S3 e aponta onde está o problema, e o **Glue** trata o dado no caminho.
 ## Streaming com Glue {1.1.1 1.1.12}
 Lê Kinesis ou Kafka em **microlotes** (a janela padrão é de 100 segundos), guarda a posição em um **checkpoint** no S3 e grava no lake, inclusive em Iceberg. Escolha Glue quando a equipe já escreve Spark e o atraso de segundos serve. Para janela complexa e resposta em milissegundos, Flink.
 # Na hora da prova
 ## Pegadinhas deste tema
-- **O bookmark não vê linha alterada.** No S3, ele olha a data do arquivo; no JDBC, uma coluna que só cresce. Para mudança, CDC.
+- **Bookmark** guarda o progresso da leitura. No S3, usa a última modificação dos objetos. No JDBC, acompanha as colunas de controle. Ao zerá-lo, o Glue relê a origem e mantém a saída anterior. Use outro destino para testar ou uma escrita idempotente.
 - **Crawler não transforma nem move dado.** Só escreve metadados.
 - **`MSCK REPAIR TABLE` não resolve** se as pastas não seguem `chave=valor`.
 - **Glue Workflow só encadeia Glue.** Com Lambda ou EMR no meio, é Step Functions.

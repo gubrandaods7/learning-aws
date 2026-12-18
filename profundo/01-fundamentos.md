@@ -14,7 +14,7 @@ Sobre variedade, separe três casos. **Estruturado** tem colunas fixas, como uma
 | Risco | Mudança na origem para a carga | Lake que ninguém entende |
 Um **lakehouse** junta os dois: arquivo aberto no S3, com tabela Iceberg que recusa gravação fora do schema.
 ## ETL ou ELT {1.2.5 3.1.4}
-**ETL** transforma antes de carregar. **ELT** carrega cru e transforma dentro do destino, com a força dele.
+**ETL** (Extract, Transform, Load) extrai, transforma e carrega. **ELT** (Extract, Load, Transform) carrega os dados brutos e usa o destino para transformá-los.
 | Sinal na questão | Escolha |
 | Dado pessoal não pode chegar ao destino | ETL: mascare no caminho, com Glue ou Lambda |
 | O warehouse tem folga e a equipe só sabe SQL | ELT: `COPY` e depois SQL no Redshift |
@@ -69,20 +69,20 @@ Se as consultas também filtram por cliente, não crie outra pasta. Grave **orde
 | Ordenação | Faixas, filtro ocasional | Horário, valor |
 ## Trazer tudo ou só o que mudou {1.1.3}
 | Estratégia | Como sabe o que mudou | Cuidado |
-| Carga completa | Não sabe. Traz tudo | Só serve para tabela pequena |
+| Carga completa | Não sabe. Traz tudo | O custo cresce com o volume relido |
 | Incremental por marca | Guarda o maior `atualizado_em` e pede os maiores que ele | Não vê linha **apagada** e perde registro atrasado |
 | CDC | Lê o log do banco | Pega inclusão, mudança e exclusão. Exige configurar o log |
 Para o registro atrasado, recue a marca: se a última carga parou às 10h, busque desde as 9h e deixe o `MERGE` descartar o repetido. A questão costuma dar a pista em “as exclusões não aparecem no lake”. Aí a resposta é CDC.
 ## Estruturas de dados que a prova cita {1.4.11}
 | Estrutura | Ideia | Onde você já usa |
 | Tabela hash | Uma conta leva direto à posição | Chave de partição do DynamoDB, `JOIN` por hash |
-| Árvore B | Busca dividindo o caminho ao meio | Índice do PostgreSQL. Serve para faixa e ordenação |
+| Árvore B | Chaves ordenadas indicam qual ramo seguir | Índice do PostgreSQL. Serve para faixa e ordenação |
 | Grafo | Nós ligados por relações | Neptune, linhagem de dados |
-| DAG | Grafo com sentido e sem volta | Airflow, plano do Spark |
+| DAG | Grafo dirigido sem ciclos | Airflow, plano do Spark |
 | Fila | O primeiro que entra sai primeiro | SQS FIFO |
 | Filtro de Bloom | Diz “com certeza não está” gastando pouca memória | Parquet e Iceberg, para pular arquivo |
 | HyperLogLog | Conta distintos por aproximação | `approx_distinct` no Athena |
-Percorrer uma hierarquia (chefe, pasta, categoria) em SQL pede **CTE recursiva**. Percorrer relações sem profundidade fixa pede banco de grafos.
+Para testar se um ID já apareceu, use um **conjunto** baseado em hash. Para buscar uma faixa de datas, um índice em **árvore B**. Para decidir a ordem de execução de um DAG, use **ordenação topológica**. Uma etapa só fica pronta quando todas as suas dependências terminam. Se duas etapas dependem uma da outra, há um ciclo.
 ## Amostrar com SQL {3.4.4}
 ```sql
 -- Athena: cerca de 10% das linhas, sorteadas uma a uma

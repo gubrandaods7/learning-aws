@@ -74,6 +74,7 @@ Cluster em vermelho quer dizer shard **primário** sem lugar, com dado indispon�
 | Procurar texto livre em muito log, com painel ao vivo | OpenSearch |
 | SQL de vez em quando sobre meses de log no S3 | Athena |
 | Processar terabytes todo dia | EMR ou Glue |
+| Cruzar métricas e logs de várias fontes em um painel operacional | Amazon Managed Grafana |
 ## Amazon Quick na prática {3.2.1 3.2.2 4.2.5}
 | Assunto | O que saber |
 | SPICE ou consulta direta | SPICE é rápido e tem agenda de atualização. Direta traz o dado do instante e pesa na origem |
@@ -83,6 +84,7 @@ Cluster em vermelho quer dizer shard **primário** sem lugar, com dado indispon�
 | Acesso ao S3 e ao Athena | Precisa ser liberado na administração do Quick |
 | Rede privada | Conexão de VPC, para RDS e Redshift sem endereço público |
 | Incorporar em site | Painel dentro da sua aplicação, com URL temporária |
+Para comparar rejeições entre fontes de tamanhos diferentes, mostre em barras a **taxa** de rejeição de cada uma. Para localizar quando ela mudou, use linha por período. Um filtro do painel muda a visualização. A segurança por linha (RLS) limita o que cada usuário pode consultar.
 O erro mais comum: o Athena funciona no console e falha no Quick. Falta liberar o **bucket** nas configurações dele, ou a permissão no Lake Formation.
 # Na hora da prova
 ## Pegadinhas deste tema

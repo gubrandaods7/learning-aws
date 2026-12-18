@@ -1,6 +1,6 @@
 # Streaming com Kinesis e Firehose
 ## O que você monta
-Um stream com um shard, um produtor que estoura o limite de propósito, uma Lambda que consome e um Firehose que grava Parquet.
+Um stream com um shard, um produtor que testa o limite de escrita, uma Lambda que consome e um Firehose que grava Parquet.
 | Item | Valor |
 | Tempo | 3 horas, **em um dia só** |
 | Custo | Cerca de US$ 0,02 por hora por shard provisionado. Centavos, se você apagar hoje |
@@ -29,21 +29,22 @@ No console, crie um fluxo com origem no stream `cliques` e destino no bucket, pr
 python3 produtor.py cliques 30000            # chave por cliente
 python3 produtor.py cliques 30000 --quente   # todos com a mesma chave
 ```
-Com um shard só, os dois sofrem. Divida em dois com `aws kinesis update-shard-count --stream-name cliques --target-shard-count 2 --scaling-type UNIFORM_SCALING`, espere voltar a `ACTIVE` e repita. A chave por cliente melhora. A chave quente, **não**. É a questão mais clássica de Kinesis, e agora você a viu acontecer.
-No CloudWatch, compare `WriteProvisionedThroughputExceeded` e `IteratorAgeMilliseconds` nos dois testes.
+Com um shard, as duas chaves disputam a mesma capacidade. Divida em dois com `aws kinesis update-shard-count --stream-name cliques --target-shard-count 2 --scaling-type UNIFORM_SCALING`, espere voltar a `ACTIVE` e repita. As chaves por cliente podem se distribuir entre os shards. A chave única continua em um só. Se o produtor enviar devagar, pode não haver limitação em nenhum teste.
+No CloudWatch, `WriteProvisionedThroughputExceeded` indica limitação de escrita. Para atraso de leitura, veja `GetRecords.IteratorAgeMilliseconds` em `AWS/Kinesis`. Para saber se a **sua função** ficou para trás, veja `IteratorAge` em `AWS/Lambda`.
 ## Quebre de propósito
-Faça a Lambda lançar erro quando `cliente_id` for 7. O shard trava, e a idade do iterador sobe. Ligue `BisectBatchOnFunctionError`, 2 tentativas e um destino de falha. O fluxo volta a andar.
+Na Lambda, decodifique `record["kinesis"]["data"]` de base64 e leia o JSON. Lance um erro se `cliente_id` for 7. Envie novos eventos. A Lambda repete o lote e atrasa o processamento daquele shard. Observe `IteratorAge`. Ative `BisectBatchOnFunctionError`, defina duas novas tentativas e configure um destino de falha com permissão de escrita. Confira o destino e veja o atraso diminuir.
 ## Limpeza do dia
+Remova o gatilho do Kinesis e a Lambda deste lab. Aguarde a conclusão da entrega do Firehose antes de excluí-lo.
 ```bash
 aws firehose delete-delivery-stream --delivery-stream-name NOME_DO_FLUXO
-aws kinesis delete-stream --stream-name cliques --enforce-consumer-deletion
+aws kinesis delete-stream --stream-name cliques
 ```
 ## Limpeza geral, quando terminar todos os labs
-Com versionamento, o bucket só pode ser apagado depois de perder **todas as versões**. No console, use **Empty** e depois **Delete**. Em seguida, apague jobs, crawler e banco do Glue, o fluxo, a Lambda, a agenda, a fila, o tópico e os papéis. Por fim, agende a exclusão da chave:
+Desative a regra do EventBridge e a agenda da coleta. Remova os workgroups do Athena criados nos labs. Com versionamento, o bucket só pode ser apagado depois de perder **todas as versões**. No console, use **Empty** e depois **Delete**. Em seguida, apague jobs, crawler e banco do Glue, o fluxo, a Lambda, a agenda, a fila, o tópico e os papéis. Por fim, agende a exclusão da chave:
 ```bash
 aws kms schedule-key-deletion --key-id $CHAVE --pending-window-in-days 7
 ```
-Uma semana depois, confira a fatura. Ela deve mostrar só centavos.
+Confira a fatura por serviço e região. O valor depende do tempo de uso e dos recursos mantidos.
 ## Você terminou quando
 - Explica por que dobrar os shards não ajudou a chave quente.
 - Sabe qual métrica avisa que o consumidor ficou para trás.

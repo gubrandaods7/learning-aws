@@ -1,13 +1,13 @@
 # Escolher a capacidade
 ## Provisionado ou Serverless {3.2.5 2.1.1}
 | | Provisionado | Serverless |
-| Você escolhe | Tipo e número de nós | Capacidade base em RPUs e um teto |
+| Você escolhe | Tipo e número de nós | Capacidade base em RPUs (Redshift Processing Units) e um teto |
 | Paga | Por hora de nó, usando ou não | Por segundo de uso, com mínimo de 60 segundos |
 | Economiza com | Nós reservados de 1 ou 3 anos, e pausar o cluster | Ficar parado sem custo de computação |
 | Combina com | Uso constante, dia inteiro | Uso irregular, testes, equipes novas |
 | Controle | WLM, resize, versão | Limites de uso e prioridade por fila |
 | Organização | Cluster | **Namespace** guarda os dados; **workgroup** é a computação |
-Regra rápida: painel consultado o dia todo é provisionado com reserva. Relatório de manhã e silêncio à tarde é Serverless.
+Compare as horas **ligadas** com as horas **de uso**. A US$ 2/h, um cluster sempre ligado custa US$ 48/dia de computação. A US$ 3/h, 10 horas de uso serverless custam US$ 30. Se o cluster puder ser pausado nas outras 14 horas, cai para US$ 20. São preços de exemplo. Considere também armazenamento, cobrança mínima e tempo de retomada.
 Para não levar susto no Serverless, defina o **máximo de RPUs** e um limite de RPU-hora por dia, semana ou mês, com ação de avisar ou bloquear.
 ## Tipos de nó {2.1.1 2.1.2}
 | Nó | Característica |

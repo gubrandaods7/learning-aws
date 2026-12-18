@@ -1,5 +1,5 @@
 # Domínio 1
-@ 1.1.1 kinesis
+@ 1.1.1 1.1.10 kinesis
 Uma rede de postos envia leituras de bombas a cada segundo. Quatro aplicações diferentes precisam ler todos os eventos, com atraso abaixo de 200 ms, sem disputar vazão. Os dados devem poder ser relidos por 3 dias. Qual solução atende?
 + Kinesis Data Streams com retenção de 72 horas e enhanced fan-out para cada consumidor | Cada aplicação tem vazão própria por shard, e a retenção permite reler.
 - Data Firehose com quatro destinos | O Firehose entrega em um destino por fluxo e não permite releitura.
@@ -35,7 +35,7 @@ Um processo noturno grava 50 milhões de itens em uma tabela do DynamoDB em modo
 - Provisionar o dia todo a capacidade que a carga noturna exige, com reserva de um ano | Elimina o erro com custo alto o tempo inteiro.
 - Um cluster DAX | Atende leitura, não gravação.
 
-@ 1.1.10 orquestracao
+@ 1.1.6 orquestracao
 Milhares de lojas enviam arquivos pequenos ao S3. Cada arquivo deve disparar três processos diferentes, e um deles só interessa aos arquivos acima de 10 MB. Qual é a forma mais simples?
 + Enviar os eventos do S3 ao EventBridge e criar regras, uma delas com filtro de tamanho | Vários destinos por evento, com filtro por tamanho.
 - Três notificações do S3 com o mesmo prefixo | O S3 não aceita regras sobrepostas para o mesmo evento.
@@ -240,11 +240,11 @@ Um bucket com versionamento custa três vezes mais que o tamanho dos dados atuai
 - Mudar para One Zone-IA | Mantém as versões e reduz a proteção.
 
 @ 2.3.6 s3
-Um documento regulatório pede cópia em outra região, com prova de que 99,99% dos objetos novos chegam em até 15 minutos. O que configurar?
-+ Replicação entre regiões com Replication Time Control | Foi feito para esse prazo e publica métricas que o comprovam.
+Uma empresa precisa replicar objetos novos do S3 para outra região, com SLA mensal de 99,9% em até 15 minutos e métricas de atraso. O que configurar?
++ Replicação entre regiões com S3 Replication Time Control | O compromisso mensal é de 99,9%. A AWS também divulga a referência operacional de 99,99%.
+- `aws s3 sync` agendado | Sem garantia nem métrica.
 - Replicação na mesma região | Não sai da região.
 - AWS Backup diário com cópia para um cofre em outra região | Atraso de até um dia.
-- `aws s3 sync` agendado | Sem garantia nem métrica.
 
 @ 2.4.1 redshift-arquitetura
 Uma dimensão de 2 mil linhas, que quase não muda, participa de todos os `JOIN` no Redshift. Qual estilo de distribuição usar?
@@ -325,11 +325,11 @@ A mesma agregação de vendas por mês roda centenas de vezes por hora no Redshi
 - Mais nós no cluster | Repete o mesmo trabalho, mais caro.
 
 @ 3.2.5 diagnostico
-Um serviço serverless custa US$ 3 por hora de uso, e o equivalente provisionado, US$ 2 por hora ligada. A carga usa o serviço 10 horas por dia. Qual é mais barato?
-+ Serverless: US$ 30 por dia, contra US$ 48 | 10 × 3 = 30. O provisionado cobra as 24 horas, 24 × 2 = 48.
+Um serviço serverless cobra US$ 3 por hora de uso. O equivalente provisionado custa US$ 2 por hora ligada e precisa ficar ligado 24 horas por dia. Há 10 horas diárias de uso. Considerando só computação, qual custa menos?
 - Provisionado: US$ 20 por dia, contra US$ 30 | Conta só as horas de uso, mas ele fica ligado o dia todo.
-- Custam o mesmo | Empatariam com 16 horas de uso por dia.
 - Não dá para saber sem o volume de dados | O enunciado dá preço por hora, o que basta.
+- Custam o mesmo | Empatariam com 16 horas de uso por dia.
++ Serverless: US$ 30 por dia, contra US$ 48 | 10 × 3 = 30. O provisionado cobra as 24 horas, 24 × 2 = 48.
 
 @ 3.3.2 logs
 Um pipeline às vezes para sem registrar erro: simplesmente não chegam dados. Qual alarme detecta isso?
@@ -381,7 +381,7 @@ Uma aplicação em um grupo `sg-app` não conecta ao Redshift, que está em `sg-
 - Entrada em `sg-dw`, todas as portas, com origem `0.0.0.0/0` | Funciona e abre demais.
 - Saída em `sg-dw`, porta 5439 | O grupo tem estado, e a resposta já passa.
 
-@ 4.1.2 seguranca
+@ 4.1.2 4.1.4 seguranca
 Um script em uma instância EC2 usa chaves de acesso gravadas em um arquivo. A auditoria pediu a remoção. Qual é a forma correta?
 + Associar à instância um papel IAM com as permissões necessárias | Entrega credenciais temporárias, trocadas sozinhas.
 - Guardar as chaves em variáveis de ambiente, fora do código do script | Continuam fixas e expostas.
@@ -453,8 +453,8 @@ Duas empresas querem medir quantos clientes têm em comum, sem que uma veja a li
 - URL pré-assinada do S3 | Entrega o arquivo inteiro.
 
 @ 4.5.2 lake-formation
-Novos arquivos chegam ao lake com colunas de dados pessoais desconhecidas. A empresa quer detectá-las e restringir o acesso automaticamente. Qual fluxo atende?
-+ O Macie detecta, um evento aciona uma função, e ela aplica uma LF-Tag que restringe a coluna | Junta descoberta e controle de acesso.
-- O Macie bloqueia o acesso sozinho | Ele só aponta.
+O Macie encontrou dados pessoais em colunas identificáveis de arquivos do S3. No Lake Formation, os analistas só podem ler colunas classificadas como públicas e não têm acesso direto ao S3. Como restringir automaticamente as colunas identificadas?
++ Acionar uma função pelo EventBridge para localizar as colunas no catálogo e mudar sua LF-Tag | A permissão existente depende da classificação pública. Confirme o mapeamento do achado para a coluna e teste o acesso.
 - O CloudTrail identifica os dados pessoais | Registra chamadas, não conteúdo.
 - O Lake Formation varre o conteúdo dos arquivos novos, reconhece dados pessoais e retira as concessões | Controla acesso, não procura dados pessoais.
+- O Macie bloqueia o acesso sozinho | Ele só aponta.

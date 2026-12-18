@@ -16,13 +16,14 @@ A AWS pode ligar o API Gateway **direto** ao DynamoDB, ao Step Functions ou ao S
 | Cache, plano de uso, chave de API, validação | Não | Sim |
 | API privada, só na VPC | Não | Sim |
 | Autenticação | JWT, IAM, Lambda | IAM, Cognito, Lambda |
-Os limites de proteção: por padrão, **10 mil requisições por segundo** por conta e região, com folga para picos curtos. O cliente que passa recebe **429**. Um **plano de uso** dá cota diferente a cada parceiro.
+As cotas de requisições variam por região. Ao exceder a taxa, o cliente pode receber **429**. Um **plano de uso** da REST API permite definir cotas por chave, aplicadas em melhor esforço. Para autenticar, use o mecanismo de autorização da API.
 ## Consumir uma API sem perder página {1.1.4 1.1.9 3.1.5}
 | Paginação | Como | Risco |
 | Por número | `?page=7` | Registro novo empurra a lista, e você pula ou repete itens |
 | Por cursor | `?after=abc123` | O mais seguro |
 | Por data | `?desde=2027-02-20T00:00` | Guarde a marca e recue alguns minutos |
 Regras para o coletor: salve a resposta **crua** antes de transformar, guarde o cursor depois de gravar, respeite `Retry-After` e trate 4XX e 5XX de formas diferentes. Erro **400** não se conserta tentando de novo. **429** e **503**, sim.
+Se o token expirou (`401`), renove a credencial e retome do último cursor confirmado. Se faltar permissão (`403`), confira a política. Registre versão, status e latência sem gravar o token. Ao trocar o nome ou o tipo de um campo obrigatório, mantenha a versão antiga até os consumidores migrarem.
 Para chamar API sem escrever código, o **EventBridge** tem destinos de API, e o **Step Functions** tem a tarefa HTTP. Os dois guardam a credencial em uma conexão.
 # Infraestrutura como código
 ## Um modelo CloudFormation por partes {1.4.5 1.4.8}
@@ -56,6 +57,7 @@ class LakeStack(Stack):
                                       s3n.LambdaDestination(valida))
 ```
 `cdk synth` gera o CloudFormation, `cdk diff` mostra o que muda, `cdk deploy` aplica. Antes do primeiro uso em uma conta, rode `cdk bootstrap`.
+Para repetir o ambiente, use o mesmo código com parâmetros distintos para homologação e produção. Confira o destino com `cdk diff`. No CloudFormation, examine no **change set** se algum recurso será substituído. Se a atualização falhar, confira os eventos e o estado do rollback antes de tentar de novo.
 | | CloudFormation | CDK | SAM |
 | Laço e reuso | Difícil | Natural | Difícil |
 | Testar a função no computador | Não | Com SAM | `sam local invoke` |
@@ -67,7 +69,13 @@ class LakeStack(Stack):
 | `AWS::Serverless::SimpleTable` | Tabela do DynamoDB com uma chave |
 | `AWS::Serverless::Api` | API Gateway |
 | `AWS::Serverless::LayerVersion` | Layer |
-O ciclo é `sam build`, `sam local invoke -e evento.json`, `sam deploy`. O `sam sync --watch` envia cada mudança enquanto você programa. O SAM traz modelos de política prontos, como `S3ReadPolicy` e `DynamoDBCrudPolicy`.
+O **AWS SAM** (Serverless Application Model) simplifica a definição de aplicações serverless. O modelo pode reunir função, máquina de estados e tabela na mesma pilha.
+| Comando | Para quê |
+| `sam validate --lint` | Verificar o modelo |
+| `sam build` | Preparar código e dependências |
+| `sam local invoke Valida -e evento.json` | Testar a função Valida localmente, com Docker e evento de exemplo |
+| `sam deploy --guided` | Empacotar, enviar os artefatos e implantar via CloudFormation |
+O teste local precisa do código indicado em `CodeUri`. Ele não comprova as permissões do papel na AWS.
 # Entrega e boas práticas
 ## A esteira de um pipeline de dados {1.4.9 1.4.4}
 ```desenho
@@ -75,6 +83,7 @@ fluxo({"g": (0, 0, "git", "Git", "pull request", "n"), "b": (1, 0, "cod", "CodeB
 ```
 Diferenças de uma esteira de dados para uma comum:
 - O teste precisa de **dado**: amostra fixa, pequena, com os casos estranhos.
+- **Teste de contrato:** exija `venda_id` e `valor` numérico. Se a amostra vier sem a coluna, registre o ID da execução, a versão e a coluna ausente. Faça o teste falhar no CodeBuild para que o CodePipeline pare antes da publicação.
 - Voltar o código não volta o **dado** já gravado. Tenha como reprocessar o período.
 - Mudança de schema entra em duas etapas: primeiro acrescenta, depois de todos migrarem, remove.
 - Contas separadas para desenvolvimento, homologação e produção.
@@ -98,6 +107,6 @@ A prova **não** cobra sintaxe de linguagem. Cobra saber que Python e Scala são
 ## Pegadinhas deste tema
 - **“Repetir o ambiente em outra região”** é CloudFormation, CDK ou StackSets, não captura de tela do console.
 - **Chave de API não autentica.** Identifica, para cota.
-- **29 segundos** é o limite padrão da integração. Relatório demorado precisa ser assíncrono.
+- Em REST APIs, o máximo padrão da integração é **29 segundos**. APIs regionais e privadas podem solicitar aumento. Relatório demorado precisa ser assíncrono.
 - **Drift detecta, não corrige.**
 - **“Desenvolver e testar serverless localmente”** é SAM.

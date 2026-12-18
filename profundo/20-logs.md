@@ -18,8 +18,15 @@ Outras economias: reduzir o nível de `DEBUG` para `INFO`, definir **retenção*
 | `CreateExportTask` | Horas | Exportação única de um período |
 | Integração com S3 Tables | Minutos | Consultar logs com Athena, em tabela Iceberg |
 Para reunir **várias contas**, crie um destino na conta de segurança e assine os grupos das outras. A **proteção de dados** do CloudWatch Logs mascara CPF, e-mail e cartão já na chegada. Só quem tem `logs:Unmask` vê o original.
-## Consultas do Logs Insights {3.3.8 4.4.4}
+## Consultas do Logs Insights {3.3.2 3.3.7 3.3.8 4.4.4}
+Em produção, crie o grupo de logs com retenção definida e conceda ao papel da aplicação permissão para criar fluxos e gravar eventos nesse grupo. Registre em JSON o mesmo `run_id` na orquestração, no job e no log que contém o ID da consulta. Não registre senhas nem dados pessoais.
+Para contar registros rejeitados, publique `rejeitados` no **EMF** (Embedded Metric Format) com unidade Count e dimensão por job. O CloudWatch extrai a métrica do log. Mantenha `run_id` como campo de busca. Usá-lo como dimensão criaria uma série por execução. Teste com três rejeições e confira se a soma da métrica é 3.
 ```text
+# Selecione os grupos da orquestração e do job
+fields @timestamp, @log, run_id, etapa, query_id
+| filter run_id = "carga-42"
+| sort @timestamp asc
+
 # 20 execuções mais lentas da Lambda, com a memória usada
 filter @type = "REPORT"
 | stats max(@duration) as ms, max(@maxMemoryUsed) / 1048576 as mb by @requestId
@@ -45,31 +52,42 @@ fluxo({"m": (0, 0, "graf", "Métrica", "erros por minuto", "proc"), "a": (1, 0, 
 ## Montar uma trilha que serve de prova {4.4.1 3.3.1 3.3.5 4.5.4}
 1. Crie uma **trilha da organização**, em todas as regiões.
 2. Grave em um bucket de uma **conta separada**, que os administradores comuns não acessam.
-3. Ligue a **validação de integridade**, que assina os arquivos.
+3. Ligue a **validação de integridade** para gerar resumos assinados. Para verificar um período, execute `aws cloudtrail validate-logs` com o ARN da trilha e a data inicial.
 4. Use Object Lock em modo compliance, com o prazo da norma.
 5. Cifre com chave KMS própria.
 6. Ligue **eventos de dados** só para os buckets e tabelas sensíveis. Eles são volumosos e pagos.
 Com seletores avançados, dá para registrar só `DeleteObject`, ou só um prefixo.
-## Consultar a trilha no Athena {3.3.5 4.4.4 4.4.3}
+## Consultar a trilha no Athena {3.3.1 3.3.5 4.4.4 4.4.3}
 ```sql
--- Quem leu a pasta de clientes na última semana, e quantas vezes
-SELECT useridentity.sessioncontext.sessionissuer.username AS papel,
+-- Leituras bem-sucedidas no prefixo de clientes durante sete dias em UTC
+SELECT useridentity.arn AS identidade,
        sourceipaddress, count(*) AS leituras
 FROM cloudtrail_logs
 WHERE eventname = 'GetObject'
   AND json_extract_scalar(requestparameters, '$.key') LIKE 'prata/clientes/%'
-  AND timestamp BETWEEN '2027/02/10' AND '2027/02/17'        -- partição projetada
+  AND errorcode IS NULL
+  AND json_extract_scalar(requestparameters, '$.bucketName') = 'loja-lake'
+  AND eventtime >= '2027-02-10T00:00:00Z' AND eventtime < '2027-02-17T00:00:00Z'
 GROUP BY 1, 2 ORDER BY leituras DESC;
 ```
-O console do CloudTrail cria essa tabela com projeção de partições. Sem partição, cada consulta lê todo o histórico.
-O **CloudTrail Lake** faz o mesmo com SQL próprio, sem S3 nem Athena, e reúne eventos de fora da AWS. Na prova, “consulta centralizada de auditoria com o menor esforço” ainda aponta para ele, mesmo fechado a clientes novos.
+A tabela criada pelo console do CloudTrail **não tem partições**. Ajuste o nome da tabela e do bucket. Para `GetObject`, os eventos de dados do bucket precisam estar habilitados no período. Filtrar `eventtime` seleciona as linhas. Para reduzir os arquivos lidos no S3, configure a projeção de partições e filtre também a coluna de partição definida no DDL.
+No **CloudTrail Lake**, a consulta usa o ID de um repositório de eventos (*event data store*). Se a organização já usa o serviço, troque o identificador abaixo pelo ID do repositório que cobre as contas e o período da auditoria.
+```sql
+SELECT recipientAccountId, userIdentity.arn, eventTime, eventName
+FROM <ID_DO_REPOSITORIO>
+WHERE eventSource = 'iam.amazonaws.com'
+  AND eventName IN ('PutRolePolicy', 'AttachRolePolicy')
+  AND eventTime >= '2027-02-01 00:00:00' AND eventTime < '2027-03-01 00:00:00'
+ORDER BY eventTime DESC
+```
+A consulta mostra a conta, quem chamou a API, quando e qual operação foi solicitada. Verifique o erro do evento antes de concluir que a alteração ocorreu. O serviço fechou a novos clientes em 31/05/2026. Para uma conta nova, pratique com trilha no S3 e Athena.
 ## Log de auditoria de cada serviço {3.3.1 4.4.5 3.3.2}
 | Serviço | O que ligar | Responde |
 | S3 | Eventos de dados, ou log de acesso do servidor | Quem leu o objeto |
 | Redshift | Log de auditoria, com `enable_user_activity_logging` | Quem rodou qual consulta |
 | RDS | Auditoria do motor, como `pgaudit` | Quem mudou a linha |
 | Athena | Histórico do workgroup e CloudTrail | Quem consultou e quanto leu |
-| Lake Formation | CloudTrail, evento `GetDataAccess` | Quem recebeu acesso a qual coluna |
+| Lake Formation | CloudTrail, evento `GetDataAccess` | Qual identidade pediu acesso. Cruze com o SQL para investigar as colunas |
 | API Gateway | Log de acesso e de execução | Quem chamou e o que voltou |
 | EMR | Logs no S3, definidos **na criação** | O que aconteceu no job |
 ## Config, CloudTrail ou CloudWatch {4.5.4 3.3.2}

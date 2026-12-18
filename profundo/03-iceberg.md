@@ -24,7 +24,7 @@ O Iceberg identifica cada coluna por um **número**, não pelo nome nem pela pos
 | `int` para `bigint`, `float` para `double` | Sim | Costuma dar erro de tipo |
 | Texto para número | Não. Crie outra coluna | Não |
 # Operar no dia a dia
-## Os comandos que caem {2.1.7 3.2.3}
+## Os comandos que caem {2.1.7 3.2.3 2.3.5}
 | Comando no Athena | Faz |
 | `SELECT ... FOR TIMESTAMP AS OF ts` | Lê como estava naquele instante |
 | `SELECT ... FOR VERSION AS OF id` | Lê um snapshot específico |
@@ -33,6 +33,7 @@ O Iceberg identifica cada coluna por um **número**, não pelo nome nem pela pos
 | `VACUUM vendas` | Expira snapshots antigos e remove arquivos órfãos |
 | `MERGE INTO` | Insere, atualiza e apaga em um comando |
 `OPTIMIZE` melhora a leitura, mas **aumenta** o espaço até o próximo `VACUUM`, porque os arquivos antigos ainda pertencem a snapshots vivos.
+No Athena, `DELETE` em Iceberg usa **merge-on-read**. Ele grava as posições que a leitura deve ignorar. O snapshot atual ainda pode apontar para o Parquet com a linha excluída. Para a remoção física, confirme que os arquivos afetados foram reescritos, expire os snapshots elegíveis e remova os arquivos sem referência. Confira também as versões anteriores no S3. `VACUUM` sozinho preserva arquivos ainda em uso.
 ## Aplicar CDC em uma tabela Iceberg {2.4.2 1.2.3}
 O DMS entrega inclusões, mudanças e exclusões com a coluna `op`. Primeiro fique com a última versão de cada chave, depois aplique tudo de uma vez.
 ```sql

@@ -17,15 +17,22 @@ Cinco partes: **efeito**, **ação**, **recurso**, **condição** e, em polític
 | `aws:SourceVpce` | Só por aquele endpoint de VPC |
 | `aws:SourceIp` | Só daquele IP público. Não vale para tráfego por endpoint |
 | `aws:PrincipalOrgID` | Só contas da sua organização |
-| `aws:RequestedRegion` | Só naquela região |
+| `aws:RequestedRegion` | Região do endpoint chamado. A operação pode afetar outra região |
 | `aws:PrincipalTag` e `aws:ResourceTag` | Etiqueta da pessoa igual à do recurso (ABAC) |
 | `aws:SourceAccount` e `aws:SourceArn` | Evita que outra conta use um serviço da AWS em seu nome |
 | `s3:x-amz-server-side-encryption` | Só aceita upload com a criptografia pedida |
-## Gerenciada pela AWS, sua, ou embutida? {4.2.1 4.1.2}
+## Gerenciada pela AWS, sua, ou embutida? {4.2.1 4.1.2 4.1.4}
 | Política | Vantagem | Problema |
 | Gerenciada pela AWS | Pronta e atualizada | Ampla demais: `AmazonS3FullAccess` abre todos os buckets |
 | Gerenciada por você | Reaproveita, tem versões | Você mantém |
 | Embutida | Some junto com o papel | Não reaproveita |
+Um **grupo IAM** reúne usuários. Atualizar a política do grupo muda as permissões herdadas pelos membros. Para um **papel**, configure a confiança (quem pode assumi-lo) e as permissões (o que pode fazer depois).
+| Situação | Quem assume | O que autorizar |
+| Função lê o S3 | `lambda.amazonaws.com` | Ler os objetos no prefixo da função |
+| Integração direta do API Gateway com SQS | `apigateway.amazonaws.com` | Enviar à fila indicada |
+| Implantação com papel de serviço | `cloudformation.amazonaws.com` | Criar e atualizar os recursos previstos |
+| CLI com `AssumeRole` | Identidade autorizada no perfil de origem | Assumir o papel, respeitando a confiança no destino |
+Quem atribui um papel a um serviço precisa de `iam:PassRole` para aquele papel. Se a criação do job falha ao indicar o papel, verifique quem está implantando. Se o job inicia e falha ao ler, verifique as permissões de execução.
 Para chegar ao menor privilégio sem adivinhar, o **IAM Access Analyzer** gera uma política a partir do que o papel **realmente usou** no CloudTrail. Ele também aponta recursos abertos para fora da conta e permissões nunca usadas.
 ## Papel, atributo ou etiqueta {4.2.5}
 | Modelo | Regra | Cresce bem? |
@@ -63,9 +70,10 @@ fluxo({"a": (0, 0, "user", "Job na conta A", "papel do Glue", "gov"), "r": (1, 0
  "Action": ["kms:Decrypt", "kms:DescribeKey"], "Resource": "*"}
 ```
 O `root` aqui não é o usuário raiz: quer dizer “a conta 4444 pode delegar”. Lá, o papel ainda precisa do próprio `Allow`. Sobre o ciclo da chave:
+- Para autorizar `kms:Decrypt` na política IAM, use o ARN da chave (`key/…`) no recurso. O alias ajuda a localizar a chave, mas o ARN do alias representa o próprio alias.
 - **Rotação automática** troca o material por dentro, uma vez por ano ou no prazo que você definir. O identificador não muda, e dados antigos continuam abrindo.
 - **Excluir** exige espera de 7 a 30 dias. Na dúvida, **desative**: é reversível.
-- **Concessão** (grant) é permissão temporária que os serviços usam em seu nome.
+- **Concessão** (grant) autoriza operações sobre a chave. Continua válida até ser revogada ou retirada.
 - **Contexto de criptografia** é um par de texto que precisa ser repetido ao decifrar, e aparece no CloudTrail.
 # Dados sensíveis
 ## Encontrar, marcar, restringir {4.5.2 4.3.1 4.2.4}
@@ -73,6 +81,7 @@ O `root` aqui não é o usuário raiz: quer dizer “a conta 4444 pode delegar�
 fluxo({"s": (0, 0, "balde", "Bucket", "arquivos novos", "store"), "m": (1, 0, "lupa", "Macie", "acha CPF e cartão", "gov"), "e": (2, 0, "raio", "EventBridge", "recebe o achado", "move"), "l": (3, 0, "tag", "Lambda", "marca a coluna", "proc"), "f": (4, 0, "cad", "Lake Formation", "bloqueia quem não pode", "gov")}, ["s>m", "m>e", "e>l", "l>f|LF-Tag"], "O Macie só aponta. O fluxo transforma o achado em restrição, sem esperar alguém ler o relatório.")
 ```
 O guia da prova cita exatamente essa dupla, **Macie com Lake Formation**. Para o CPF, o Macie já tem identificador pronto. Para um número interno, como a matrícula, crie um com expressão regular.
+Um achado identifica o objeto. Quando o formato permite, traz também a posição ou o campo. A automação precisa localizar a tabela e a coluna no catálogo antes de aplicar a LF-Tag. Confira se o papel perdeu acesso à coluna e se ainda consegue ler as demais. Uma concessão ampla por outra via pode manter o acesso.
 ## Qual técnica para qual pedido {4.3.1}
 | O pedido | Técnica |
 | “O atendente vê só os 4 últimos dígitos” | Mascaramento dinâmico |
@@ -87,6 +96,7 @@ Hash de CPF **sem sal** não protege: são poucos bilhões de combinações, e d
 2. É credencial que precisa **girar**? Secrets Manager.
 3. É configuração, ou segredo sem rotação, e o custo pesa? Parameter Store, tipo `SecureString`.
 O Secrets Manager também **replica** segredos para outras regiões e aceita política de recurso, para compartilhar entre contas. Se a Lambda de rotação falha, a causa costuma ser rede: ela precisa alcançar o banco **e** o endpoint do Secrets Manager.
+Na rotação de **usuário único**, pode haver um intervalo entre mudar a senha no banco e atualizar o segredo. Releia o segredo e tente novamente com limite. Com **usuários alternados**, a rotação atualiza um usuário por vez e o outro continua disponível. Os dois precisam de permissões equivalentes.
 # Na hora da prova
 ## Pegadinhas deste tema
 - **`Deny` explícito sempre vence**, não importa quantos `Allow` existam.

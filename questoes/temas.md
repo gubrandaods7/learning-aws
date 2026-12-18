@@ -6,18 +6,18 @@ Uma seguradora vai guardar 50 TB de fotos de sinistros, laudos em PDF e planilha
 - O volume: um cluster do Redshift com armazenamento gerenciado | Warehouse pede tabela, e foto não é tabela.
 - A variedade: um banco relacional com uma coluna binária para cada arquivo | Caro e lento para 50 TB de arquivos.
 
-@ 1.4.11 1.4.10
+@ 1.4.11
 Um orquestrador precisa representar etapas que dependem umas das outras, garantir que cada uma só rode depois das anteriores e impedir dependência circular. Qual estrutura de dados descreve isso?
-+ Um grafo dirigido acíclico (DAG) | As setas são as dependências, e a ausência de ciclo garante um fim.
++ Um grafo dirigido acíclico (DAG) | As setas representam dependências. A ausência de ciclos permite ordenar as etapas de modo que cada uma venha depois das suas dependências.
 - Uma tabela hash, com o nome da etapa como chave de busca | Acha uma etapa depressa, sem dizer a ordem.
 - Uma árvore B balanceada, ordenada pelo horário de início | Serve para busca e faixa, como em índices.
 - Uma fila em que a primeira etapa a entrar é a primeira a sair | Só descreve uma sequência única, sem ramos.
 
 @ 2.4.5 1.2.6
-Uma empresa guarda 2 TB de logs por dia no S3, em CSV com gzip. Os arquivos têm cerca de 15 GB cada. Um job Spark com 50 executores lê esses arquivos, mas só alguns executores trabalham. Qual mudança melhora mais o paralelismo?
+No S3, um job Spark com 50 executores precisa ler três arquivos CSV de 15 GB cada, compactados com gzip. Só três tarefas trabalham na leitura. Qual mudança melhora mais o paralelismo?
 + Gravar em Parquet com Snappy, em arquivos de 128 a 512 MB | O Parquet se divide por grupos de linhas, então vários executores leem o mesmo arquivo.
-- Dobrar o número de executores | Os atuais já estão parados. Falta trabalho dividido, não máquina.
 - Trocar o gzip por um nível de compressão maior, para ler menos dados | Continua sendo um CSV em gzip, que não se divide.
+- Dobrar o número de executores | Os atuais já estão parados. Falta trabalho dividido, não máquina.
 - Aumentar a memória de cada executor | O problema é a quantidade de tarefas, não a memória.
 
 @ 2.4.2 2.4.1
@@ -44,12 +44,12 @@ Relatórios são lidos todos os dias no primeiro mês. Depois, quase nunca, mas 
 
 @ 4.3.2 1.2.4
 Um job lê milhões de objetos cifrados com SSE-KMS e chave gerenciada pelo cliente. O custo do KMS ficou alto, e às vezes há throttling. A chave própria é exigência da auditoria. O que fazer?
-+ Ligar o S3 Bucket Key | Reduz as chamadas ao KMS e mantém a mesma chave.
++ Ativar S3 Bucket Key para novas gravações e aplicar a opção aos objetos existentes | O padrão do bucket vale para novos objetos. Para o acervo, use atualização de criptografia compatível ou cópia.
 - Trocar para SSE-S3 | Tira a chave própria, que é obrigatória.
 - Trocar para SSE-C | A chave sai do KMS, e a opção vem desligada em buckets novos.
 - Pedir aumento de limite do KMS | Acaba com o throttling, mas não com o custo.
 
-@ 2.3.5 4.1.5
+@ 2.3.5
 Uma norma exige que arquivos de transações não possam ser apagados nem alterados por 7 anos, por ninguém, nem pelo administrador da conta. Qual recurso atende?
 + S3 Object Lock em modo compliance, com retenção de 7 anos | Nem o usuário raiz consegue remover antes do prazo.
 - S3 Object Lock em modo governance, com retenção de 7 anos | Quem tem uma permissão especial consegue contornar.
@@ -73,7 +73,7 @@ Uma tabela Iceberg em um bucket comum recebe dados a cada minuto. As consultas n
 
 @ 2.3.5 2.1.7
 Para atender a um pedido de exclusão da LGPD, um engenheiro rodou `DELETE` em uma tabela Iceberg no Athena. A auditoria ainda encontrou os dados nos arquivos do S3. Por quê?
-+ Os snapshots anteriores ainda apontam para os arquivos antigos, até o `VACUUM` | A exclusão cria uma versão nova e mantém as antigas até expirarem.
++ O Athena registra as posições excluídas e pode continuar lendo o arquivo original | O snapshot atual pode usar arquivos de exclusão. Verifique a reescrita dos arquivos afetados e a retenção dos snapshots antigos.
 - O `DELETE` não funciona em tabelas Iceberg | Funciona, com mudança por linha.
 - Faltou rodar `MSCK REPAIR TABLE` | Serve para partições no estilo Hive, não para isso.
 - O S3 leva até 24 horas para refletir a exclusão em todas as zonas de disponibilidade | O S3 é consistente na hora.
@@ -94,11 +94,11 @@ Analistas precisam consultar com SQL o conteúdo completo de uma tabela do Dynam
 - Usar consulta federada do Athena direto na tabela | Faz `Scan` de 3 TB na tabela em produção.
 
 @ 2.3.4 1.1.1
-Sessões devem sumir 24 horas depois de criadas, sem consumir capacidade, e uma cópia das sessões vencidas deve ficar no S3. Qual combinação atende? (Escolha DUAS.)
-+ Ativar o TTL em um atributo numérico com a hora do vencimento | Apaga sem gastar capacidade de gravação.
-+ Ler o DynamoDB Streams com uma Lambda que grava as exclusões do TTL no S3 | A exclusão aparece no Streams, marcada como feita pelo serviço.
-- Agendar uma Lambda que busca e apaga itens vencidos, com `Scan` e `BatchWriteItem` | Gasta capacidade de leitura e de gravação.
+A aplicação já rejeita sessões após 24 horas. A tabela do DynamoDB fica em uma região. Os itens vencidos podem ser removidos nos dias seguintes, sem consumir capacidade de gravação da tabela. É preciso arquivá-los no S3 ao serem removidos. O que configurar? (Escolha DUAS.)
 - Criar uma regra de lifecycle no S3 | Não age sobre itens do DynamoDB.
+- Agendar uma Lambda que busca e apaga itens vencidos, com `Scan` e `BatchWriteItem` | Gasta capacidade de leitura e de gravação.
++ Ativar o TTL com o vencimento em segundos desde 1970, em atributo numérico | A remoção é assíncrona e não consome capacidade de gravação na tabela de origem.
++ Usar DynamoDB Streams com imagem anterior e uma Lambda para arquivar as remoções do TTL | A imagem anterior contém os dados do item e o evento identifica a exclusão pelo serviço.
 - Guardar o vencimento como texto no formato ISO | O TTL só aceita número, em segundos.
 
 # rds
@@ -109,7 +109,7 @@ Uma API com Lambda grava em um Aurora PostgreSQL. Em picos, o banco recusa conex
 - Migrar para o DynamoDB | Exige reescrever o modelo e a aplicação.
 - Criar réplicas de leitura | As gravações continuam indo para o principal.
 
-@ 1.1.2 2.1.2
+@ 2.1.2
 Todo dia, às 9h, um relatório pesado deixa lento o RDS MySQL que atende a loja. Os dados do relatório podem ter alguns minutos de atraso. O que fazer?
 + Criar uma réplica de leitura e apontar o relatório para ela | Tira a carga do principal, com atraso pequeno.
 - Ativar Multi-AZ com uma reserva | A reserva não aceita leitura.
@@ -205,7 +205,7 @@ Um servidor de arquivos NFS local tem 40 TB. É preciso levar tudo ao S3 e, depo
 - AWS Transfer Family | Recebe arquivos por SFTP. Alguém teria de enviar.
 - Amazon AppFlow | Integra aplicações SaaS.
 
-@ 1.1.2 4.1.4
+@ 2.1.4 1.1.2
 Cem fornecedores enviam arquivos por SFTP para um servidor próprio, que vive caindo. Eles não vão mudar a forma de envio. Os arquivos devem chegar ao S3. O que fazer com o menor esforço?
 + AWS Transfer Family com o S3 como destino | Mantém o SFTP e dispensa o servidor.
 - EC2 com SFTP em duas zonas, sincronizando com o S3 | Continua sendo servidor para cuidar.
@@ -220,16 +220,16 @@ Uma função que grava em um banco antigo só pode ter 20 execuções ao mesmo t
 - Memória mínima, para ela rodar mais devagar | Não controla quantas rodam juntas.
 - Tempo máximo de 20 segundos | Limita a duração, não a quantidade.
 
-@ 1.1.7 1.3.2
-Uma Lambda lê lotes de 100 mensagens do SQS. Quando uma falha, as 100 voltam e são processadas de novo. Como evitar repetir as que deram certo?
-+ Ativar a resposta parcial e devolver em `batchItemFailures` só as que falharam | A Lambda apaga as boas e devolve as ruins à fila.
-- Reduzir o lote para 1 | Resolve, mas multiplica as chamadas e o custo.
+@ 1.3.2 3.1.8
+Uma Lambda lê lotes de 100 mensagens de uma fila SQS padrão. Uma falha faz o lote inteiro voltar. Como repetir apenas as mensagens com erro mantendo o tamanho do lote?
 - Capturar o erro, escrever no log e devolver sucesso, para a fila não repetir o lote inteiro | As mensagens com falha se perdem.
++ Ativar `ReportBatchItemFailures` e devolver em `batchItemFailures` os IDs das mensagens com erro | A Lambda remove as mensagens processadas com sucesso. As que falharam voltam a ficar visíveis.
+- Reduzir o lote para 1 | Isola cada mensagem, mas altera o tamanho do lote e aumenta o número de chamadas.
 - Aumentar o tempo de visibilidade | Adia a repetição, não evita.
 
-@ 1.2.1 3.1.8
+@ 1.2.1 1.2.4
 Um processamento de imagens médicas dura 3 horas por arquivo, roda em container, tolera interrupção e chega em lotes de centenas. Qual opção tem o menor custo com pouca operação?
-+ AWS Batch com instâncias Spot | Enfileira, escala a zero e repete o que o Spot interromper.
++ AWS Batch com instâncias Spot e novas tentativas configuradas | A fila absorve os lotes e as tentativas permitem recuperar jobs interrompidos.
 - Lambda com 10 GB de memória | O tempo máximo é de minutos, não de horas.
 - Serviço do ECS no Fargate sempre ligado | Paga parado entre os lotes.
 - Cluster EKS com nós sob demanda | Mais operação e mais custo para um job em lote.
@@ -244,7 +244,7 @@ Um job do Glue lê uma pasta do S3 todo dia, com bookmark ligado, mas processa t
 
 @ 3.4.1 3.4.2
 Um pipeline do Glue deve impedir que linhas sem CPF cheguem à camada prata, mantendo as linhas boas e guardando as ruins para análise. O que usar com menos código?
-+ Glue Data Quality no job, com regra `IsComplete`, separando os resultados por linha | Avalia cada linha e permite mandar as reprovadas a outro destino.
++ Normalizar vazios e espaços para nulo e separar os resultados por linha com `IsComplete` no Glue Data Quality | A regra detecta nulos. A normalização impede que texto em branco passe e o job encaminha as linhas ruins à quarentena.
 - Crawler com classificador próprio | Descobre schema, não valida linha.
 - Macie no bucket | Encontra dado pessoal. Aqui, o problema é a falta dele.
 - Uma consulta diária no Athena que conta os nulos da camada prata e avisa a equipe por e-mail no SNS | Detecta depois, sem impedir.
@@ -265,14 +265,14 @@ Uma tabela de 8 TB em CSV é consultada no Athena sempre por data e com 4 das 60
 - Criar uma view com as 4 colunas | A view não guarda dados, e o CSV continua lido por inteiro.
 - Aumentar a capacidade do workgroup | Muda a velocidade, não os dados lidos.
 
-@ 2.2.4 3.3.4
+@ 3.3.4 1.2.4
 Uma tabela do Athena tem partições por hora nos últimos 5 anos. As consultas demoram para começar, mesmo lendo poucos dados. O nome das pastas segue sempre o mesmo padrão. O que fazer?
 + Ativar a projeção de partições | O Athena calcula os caminhos, sem perguntar ao catálogo.
 - Rodar `MSCK REPAIR TABLE` antes de cada consulta | Fica ainda mais lento com tantas partições.
 - Rodar um crawler a cada hora | Registra partições, e a busca no catálogo continua lenta.
 - Remover as partições | Cada consulta leria os 5 anos.
 
-@ 4.1.5 1.2.4
+@ 1.2.4 4.3.2
 Cada equipe deve ter um limite de dados lidos por consulta no Athena, com resultados em pastas separadas e criptografia obrigatória. Como implementar?
 + Um workgroup por equipe, com limite por consulta e configurações impostas | O workgroup controla limite, local e criptografia do resultado.
 - Uma política IAM por equipe, com uma condição que limita os bytes lidos por consulta | O IAM não limita volume lido.
@@ -287,7 +287,7 @@ Analistas de cada estado só podem ver as linhas do próprio estado em uma tabel
 - Uma view por estado, com permissão no bucket para todos | Quem lê o bucket lê tudo.
 - Uma tabela por estado, gerada pelo Glue | São cópias, que o enunciado proíbe.
 
-@ 4.2.4 3.3.4
+@ 4.2.4
 Depois de configurar o Lake Formation, todos os usuários continuam vendo todas as tabelas. As concessões estão corretas. Qual é a causa mais provável?
 + A permissão para `IAMAllowedPrincipals` ainda existe nas tabelas | Ela mantém o controle antigo, só por IAM.
 - O CloudTrail está desligado | Registra acessos, não concede.
@@ -332,14 +332,14 @@ Um stream com 10 shards recebe 3 MB/s, bem abaixo do limite, mas alguns `PutReco
 - Ativar enhanced fan-out | Melhora a leitura, não a gravação.
 - Aumentar a retenção | Não tem relação com vazão.
 
-@ 1.1.2 1.2.6
+@ 1.1.1 1.2.6
 Eventos JSON devem chegar ao S3 em Parquet, com poucos minutos de atraso, sem gerenciar servidores nem escrever consumidor. O que usar?
 + Amazon Data Firehose com conversão de formato e schema do Glue | Recebe, junta, converte e grava.
 - Kinesis Data Streams com KCL em EC2 | Exige consumidor e servidor.
 - MSK com MSK Connect | Mais peças para operar.
 - SQS com Lambda gravando no S3 um arquivo Parquet para cada mensagem recebida | Cria milhões de arquivos pequenos.
 
-@ 1.1.11 1.1.10
+@ 1.1.11
 Um consumidor gravou valores errados durante 3 dias. O erro foi corrigido no código, e os eventos precisam ser processados de novo. O stream tem retenção de 7 dias. Como fazer?
 + Iniciar o consumidor com `AT_TIMESTAMP`, no começo do erro | Relê a partir daquele instante, dentro da retenção.
 - Iniciar com `LATEST` | Lê só o que chegar agora.
@@ -393,19 +393,19 @@ Cada pedido novo deve ser processado por três sistemas independentes. Se um del
 # seguranca
 @ 4.3.3 4.1.5
 Um papel da conta B precisa ler objetos da conta A, cifrados com SSE-KMS. A política do bucket e a do papel já permitem `s3:GetObject`, mas o erro é `AccessDenied`. A chave é a `aws/s3`. O que falta?
-+ Trocar para uma chave gerenciada pelo cliente e liberar `kms:Decrypt` para a conta B, na chave e no papel | A chave gerenciada pela AWS não pode ser compartilhada.
++ Recriptografar os objetos com uma chave gerenciada pelo cliente e autorizar `kms:Decrypt` na chave e no papel | A chave `aws/s3` não pode ser compartilhada. Mudar só o padrão do bucket deixa os objetos antigos com a chave original.
 - Liberar a conta B na política da chave `aws/s3` e acrescentar `kms:Decrypt` ao papel, mantendo a mesma chave nos objetos | Essa política não pode ser editada.
 - Tornar o bucket público para a conta B | O bloqueio está na chave, e isso abriria o bucket.
 - Copiar a chave para a conta B | Uma chave KMS não sai da conta nem da região.
 
 @ 4.1.3 4.2.2
-A senha de um Aurora precisa ser trocada a cada 30 dias, sem mudar o código da aplicação nem causar parada. O que usar com menos esforço?
-+ Secrets Manager com rotação automática | Já integra com o Aurora, e a aplicação busca a senha atual.
-- Parameter Store com `SecureString` | Guarda, mas não gira sozinho.
+Uma aplicação busca a credencial atual do Aurora no Secrets Manager a cada nova conexão. A equipe precisa trocá-la a cada 30 dias mantendo um usuário válido durante a troca. Há permissão para criar um segundo usuário equivalente. O que configurar?
 - Variável de ambiente cifrada na Lambda | Exige nova implantação a cada troca.
++ Rotação automática com usuários alternados | A rotação troca a senha de um usuário por vez. A aplicação deve ler tanto o nome quanto a senha atuais.
 - Um arquivo cifrado no S3 | Sem rotação, e com código próprio.
+- Parameter Store com `SecureString` | Guarda, mas não gira sozinho.
 
-@ 4.5.2 4.3.1
+@ 4.5.2
 É preciso descobrir quais arquivos de um bucket de 200 TB têm CPF e número de cartão. O que usar com o menor esforço?
 + Amazon Macie | Varre o S3 com identificadores prontos.
 - AWS Config | Avalia configuração, não conteúdo.
@@ -471,7 +471,7 @@ A equipe de segurança precisa saber quais buckets estão sem criptografia padr�
 - Trusted Advisor, com as verificações de segurança | Dá recomendações, sem linha do tempo por recurso.
 
 # api-iac
-@ 1.4.4 1.4.9
+@ 1.4.4
 Um commit com erro já foi enviado ao ramo principal do Git e usado por outras pessoas. Como desfazer a mudança sem reescrever o histórico do time?
 + Com `git revert`, que cria um commit novo com a mudança inversa | O histórico continua igual para todos, e o erro sai.
 - Com `git reset --hard` para o commit anterior, seguido de `git push --force` | Reescreve o histórico e quebra a cópia dos colegas.
@@ -499,7 +499,7 @@ Uma API deve devolver um relatório que leva 4 minutos para ser gerado no Athena
 - Trocar para o Redshift | Não garante resposta em segundos e muda a arquitetura.
 - Pedir ao cliente que tente de novo | Cada tentativa começaria do zero.
 
-@ 1.4.5 1.4.9
+@ 1.4.5 1.4.8
 Antes de aplicar uma mudança em uma pilha do CloudFormation, a equipe quer saber se a tabela do DynamoDB será recriada. O que usar?
 + Um change set | Lista o que será criado, alterado ou substituído.
 - Detecção de drift | Mostra o que mudou fora do modelo.
@@ -515,11 +515,11 @@ Analistas de várias áreas precisam encontrar dados por termos de negócio, ped
 - AWS Config | Trata de configuração de recursos.
 
 @ 4.5.3 4.5.5
-Por lei, os dados não podem sair da região de São Paulo. Como **impedir** que alguém crie réplicas ou buckets em outras regiões, em todas as contas?
-+ Uma SCP que nega ações fora de `sa-east-1`, com exceção dos serviços globais | Vale para todas as contas e barra antes de acontecer.
+Em contas-membro, os administradores só podem criar buckets em São Paulo. Eles também não podem configurar replicação do S3. Que controle preventivo aplicar às identidades IAM dessas contas?
+- Uma SCP que restringe apenas `aws:RequestedRegion` | Uma chamada na região permitida pode configurar um destino em outra região.
 - Uma regra do AWS Config | Detecta depois.
 - Criptografia com chave KMS de São Paulo | O dado cifrado ainda poderia sair.
-- Um alarme no CloudTrail | Avisa quando já foi criado.
++ Uma SCP que restrinja `s3:CreateBucket` por `s3:LocationConstraint` e negue `s3:PutReplicationConfiguration` | A localização do novo bucket e a ação de configurar replicação são controles distintos. Limitar só a região da chamada deixa brechas.
 
 @ 2.4.4 4.5.7
 Uma coluna da camada bronze vai mudar de nome. Antes disso, a equipe quer saber quais tabelas e painéis dependem dela. Qual recurso ajuda?
@@ -529,14 +529,14 @@ Uma coluna da camada bronze vai mudar de nome. Antes disso, a equipe quer saber 
 - O SageMaker ML Lineage Tracking | Acompanha modelos e dados de treino.
 
 # sql
-@ 3.2.6 3.4.1
-Uma tabela tem várias versões de cada cliente, com valores diferentes. A consulta deve devolver só a mais recente de cada um, no Athena. Qual abordagem está correta?
+@ 3.2.3
+Uma tabela tem várias versões de cada cliente e cada uma tem um horário de atualização diferente. Qual consulta devolve só a linha mais recente por cliente no Athena?
+- `ROW_NUMBER()` direto no `WHERE` | Função de janela não é permitida ali.
+- `GROUP BY cliente_id` com `MAX` em cada uma das outras colunas, para trazer uma linha por cliente com os valores mais altos | Mistura valores de versões diferentes.
 + `ROW_NUMBER()` particionado por cliente, em ordem decrescente de data, em uma subconsulta filtrada por 1 | Numera as versões e fica com a primeira.
 - `SELECT DISTINCT *` | Só remove linhas idênticas.
-- `GROUP BY cliente_id` com `MAX` em cada uma das outras colunas, para trazer uma linha por cliente com os valores mais altos | Mistura valores de versões diferentes.
-- `ROW_NUMBER()` direto no `WHERE` | Função de janela não é permitida ali.
 
-@ 3.2.3 3.2.6
+@ 3.2.3
 Uma consulta com `LEFT JOIN` de clientes para pedidos deveria listar todos os clientes, mas só aparecem os que compraram. O `WHERE` tem `pedidos.situacao = 'PAGO'`. Como corrigir?
 + Mover a condição para o `ON` | O filtro no `WHERE` descarta os clientes com pedido nulo.
 - Trocar por `INNER JOIN` | É o que já está acontecendo, na prática.

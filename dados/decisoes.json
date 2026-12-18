@@ -105,7 +105,7 @@
   "Transformação",
   "Processar só os dados novos no Glue",
   "Job bookmarks",
-  "Sem isso, o job relê tudo"
+  "Controlam a leitura. Zerar a marca mantém os arquivos já produzidos"
  ],
  [
   "Transformação",
@@ -133,9 +133,9 @@
  ],
  [
   "Lambda",
-  "Um erro repete o lote inteiro",
-  "`batchItemFailures`",
-  "DLQ só guarda o que falhou"
+  "Uma falha repete o lote inteiro na Lambda",
+  "ReportBatchItemFailures",
+  "No SQS padrão, informe os IDs com erro. No Kinesis, a leitura retoma da menor sequência com falha"
  ],
  [
   "Orquestração",
@@ -243,13 +243,13 @@
   "S3",
   "Custo do KMS alto com milhões de objetos",
   "S3 Bucket Key",
-  "SSE-S3 tira o controle da chave"
+  "Verifique também se os objetos existentes usam a opção"
  ],
  [
   "S3",
-  "Comprovar que a cópia chega em 15 minutos",
-  "Replication Time Control",
-  "AWS Backup roda por agenda"
+  "Monitorar a replicação dos objetos em até 15 minutos",
+  "S3 Replication Time Control",
+  "O SLA mensal usa 99,9% dos objetos"
  ],
  [
   "DynamoDB",
@@ -259,9 +259,9 @@
  ],
  [
   "DynamoDB",
-  "Itens que vencem sozinhos",
+  "Itens vencidos que podem ser removidos depois",
   "TTL",
-  "Uma rotina de exclusão gasta capacidade"
+  "Para prazo rígido, a aplicação verifica a validade na leitura"
  ],
  [
   "DynamoDB",
@@ -357,7 +357,7 @@
   "IA",
   "Classificar milhões de textos, sem pressa",
   "Inferência em lote do Bedrock",
-  "Chamada individual custa o dobro"
+  "Confira se o modelo aceita lote e compare a tarifa"
  ],
  [
   "IA",
@@ -469,9 +469,9 @@
  ],
  [
   "Governança",
-  "Impedir uso de outra região em todas as contas",
-  "SCP",
-  "Config só detecta"
+  "Impedir cópias para região proibida",
+  "Restringir ações e destinos nas contas-membro",
+  "A região da chamada pode diferir da região da cópia"
  ],
  [
   "Governança",

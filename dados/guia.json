@@ -35,7 +35,7 @@
   "Orquestrar pipelines",
   [
    "Montar ETL com Lambda, EventBridge, MWAA, Step Functions e Glue Workflows",
-   "Projetar para desempenho, disponibilidade e tolerância a falhas",
+   "Projetar para desempenho, disponibilidade, escala, resiliência e tolerância a falhas",
    "Criar e manter fluxos serverless",
    "Enviar alertas com SNS e SQS"
   ]
@@ -48,7 +48,7 @@
    "Usar Python, SQL, Scala e outras linguagens",
    "Aplicar versionamento, testes, logs e monitoramento",
    "Implantar com infraestrutura como código",
-   "Empacotar pipelines com AWS SAM",
+   "Empacotar e implantar pipelines com AWS SAM",
    "Montar volumes de armazenamento na Lambda",
    "Repetir implantações com CloudFormation e CDK",
    "Descrever CI/CD de pipelines de dados",
@@ -97,7 +97,7 @@
    "Modelar para Redshift, DynamoDB e Lake Formation",
    "Lidar com mudanças nas características dos dados",
    "Converter schemas: SCT e DMS Schema Conversion",
-   "Registrar linhagem com SageMaker",
+   "Registrar linhagem com SageMaker Catalog e ML Lineage Tracking",
    "Aplicar índice, partição e compressão",
    "Descrever vetorização: base de conhecimento do Bedrock"
   ]
@@ -154,12 +154,12 @@
   "Autenticação",
   [
    "Atualizar security groups",
-   "Criar grupos, papéis e endpoints no IAM",
+   "Criar e atualizar grupos e papéis IAM e configurar acesso a endpoints e serviços",
    "Criar e girar credenciais: Secrets Manager",
    "Configurar papéis para Lambda, API Gateway, CLI e CloudFormation",
    "Aplicar políticas a Access Points e PrivateLink",
    "Diferenciar serviços gerenciados e não gerenciados",
-   "Usar domínios e projetos no SageMaker Unified Studio"
+   "Usar domínios, unidades de domínio e projetos no SageMaker Unified Studio"
   ]
  ],
  "4.2": [
@@ -179,7 +179,7 @@
    "Mascarar e anonimizar dados",
    "Criptografar com KMS",
    "Criptografar entre contas AWS",
-   "Criptografar em trânsito"
+   "Criptografar em trânsito ou antes do envio"
   ]
  ],
  "4.4": [

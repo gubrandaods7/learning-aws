@@ -6,6 +6,7 @@ No banco relacional, você modela os dados e depois pergunta. No DynamoDB é o c
 | Pedidos de janeiro desse cliente | `CLI#9` | começa com `PED#2027-01` | `Query` com `begins_with` |
 | Um pedido pelo número, sem saber o cliente | `PED#103` em um GSI | | `Query` no índice |
 | Pedidos abertos, de qualquer cliente | `situacao` em um GSI | data | `Query` no índice |
+Na tabela, o par **chave de partição + chave de ordenação** identifica cada item. O sufixo `#103` evita que dois pedidos do mesmo cliente no mesmo dia tenham a mesma chave. Um `PutItem` sem condição sobre uma chave já existente substitui o item.
 Guardar tipos diferentes na mesma tabela, com prefixos como `CLI#` e `PED#`, chama-se **tabela única**. Ela permite buscar o cliente e os pedidos dele em uma só leitura.
 Um **índice esparso** é um truque barato: só entra no GSI o item que tem o atributo da chave. Se você remover `aberto_em` quando o pedido fecha, o índice contém só os abertos.
 ## GSI e LSI: o que a questão explora {2.1.2 2.4.5}
@@ -50,7 +51,7 @@ O **CloudWatch Contributor Insights** para DynamoDB mostra quais chaves recebem 
 Um lote **não** é transação: alguns itens podem entrar e outros não. Para varrer rápido uma tabela grande, o `Scan` aceita `Segment` e `TotalSegments` e roda em paralelo, gastando a capacidade mais depressa.
 ## TTL sem surpresa {2.3.4}
 - O atributo precisa ser **número**, em segundos desde 1970. Texto ou milissegundos não funcionam, e nada avisa.
-- A exclusão acontece em alguns dias após o vencimento. Enquanto isso, o item **continua aparecendo** nas consultas. Filtre pelo atributo.
+- A exclusão acontece em alguns dias após o vencimento. Enquanto isso, o item **continua aparecendo** nas consultas. Filtre pelo atributo. Uma sessão com prazo rígido precisa ser recusada pela aplicação assim que vencer, mesmo que o item ainda exista.
 - A exclusão entra no Streams marcada como feita pelo serviço. Uma Lambda pode filtrar só esses eventos e **arquivar no S3** o que venceu.
 ```desenho
 fluxo({"t": (0, 0, "chave", "Item vence", "TTL apaga", "store"), "s": (1, 0, "onda", "Streams", "OLD_IMAGE", "move"), "l": (2, 0, "raio", "Lambda", "só exclusões do TTL", "proc"), "f": (3, 0, "onda", "Firehose", "junta e converte", "move"), "b": (4, 0, "balde", "S3", "histórico barato", "store")}, ["t>s", "s>l", "l>f", "f>b"], "Tabela pequena e rápida, histórico completo no S3.")
@@ -59,9 +60,10 @@ fluxo({"t": (0, 0, "chave", "Item vence", "TTL apaga", "store"), "s": (1, 0, "on
 | | DynamoDB Streams | Kinesis Data Streams |
 | Guarda por | 24 horas | Até 365 dias |
 | Ordem por item | Sim | Não garantida: confira o horário |
-| Repetição | Não | Pode haver |
+| Registro no fluxo | Uma entrada por mudança | Pode haver repetição |
 | Consumidores por shard | Até 2 | Muitos, com enhanced fan-out |
 | Leva ao Firehose | Só com Lambda no meio | Direto |
+Nos dois casos, o consumidor Lambda pode receber um registro mais de uma vez. Use uma chave de evento para evitar repetir o efeito no destino.
 ## Levar para análise {2.1.4 2.1.5}
 | Caminho | Atraso | Pesa na tabela? | Detalhe |
 | Exportar para o S3 | Minutos a horas | Não | Exige PITR ligado. Completa ou só o que mudou |

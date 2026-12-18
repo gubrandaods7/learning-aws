@@ -24,16 +24,18 @@ aws s3 cp vendas_prata.py s3://$BUCKET/scripts/
 aws glue create-job --name vendas-prata --role glue-lab --glue-version 5.1 \
   --number-of-workers 2 --worker-type G.1X --timeout 15 \
   --command "Name=glueetl,PythonVersion=3,ScriptLocation=s3://$BUCKET/scripts/vendas_prata.py" \
-  --default-arguments "{\"--BUCKET\":\"$BUCKET\",\"--TempDir\":\"s3://$BUCKET/tmp/\",\"--job-bookmark-option\":\"job-bookmark-enable\",\"--enable-metrics\":\"true\"}"
+  --default-arguments "{\"--BUCKET\":\"$BUCKET\",\"--TempDir\":\"s3://$BUCKET/tmp/\",\"--job-bookmark-option\":\"job-bookmark-enable\",\"--enable-metrics\":\"true\",\"--enable-spark-ui\":\"true\",\"--spark-event-logs-path\":\"s3://$BUCKET/spark-ui/\"}"
 aws glue start-job-run --job-name vendas-prata
 aws glue get-job-runs --job-name vendas-prata --query 'JobRuns[0].[JobRunState,ExecutionTime,ErrorMessage]'
 ```
 O limite de **15 minutos** é a sua proteção: o padrão é de 48 horas.
 ## 3. Provar o bookmark {1.1.3 1.2.4}
-Rode o job **outra vez**. Ele termina bem mais rápido, e o log de saída diz “Nada novo para processar”. Suba um arquivo novo em `bronze/vendas/dt=2026-12-31/` e rode de novo: só ele é processado. Para reler tudo, use `aws glue reset-job-bookmark --job-name vendas-prata`.
+Espere o primeiro `SUCCEEDED`. Com os 60 arquivos do Lab 2, o job lê 300.003 linhas, descarta uma sem valor e remove três repetições. Rode **outra vez**, sem alterar os arquivos. Procure “Nada novo para processar” no log.
+O **bookmark** guarda o progresso da leitura. No S3, o Glue usa a última modificação do objeto. O `transformation_ctx` identifica a origem e `job.commit()` salva o progresso. Zerar o bookmark mantém os arquivos da prata. Como o `ROW_NUMBER` só compara linhas do lote atual, regravar tudo duplicaria vendas.
 ## 4. Comparar no Athena {1.2.4 3.1.7 2.4.5}
 Crie o workgroup `lab`, com resultado em `s3://…/athena/` e limite de **100 MB** por consulta. Depois, rode e anote os dados lidos:
 ```sql
+SELECT count(*), count(DISTINCT venda_id) FROM loja.vendas;           -- 299999 nos dois
 SELECT sum(valor) FROM loja.bronze_vendas;                             -- CSV inteiro
 SELECT sum(valor) FROM loja.vendas;                                    -- Parquet, uma coluna
 SELECT sum(valor) FROM loja.vendas WHERE dt = '2026-12-25';            -- Parquet, uma coluna, um dia
@@ -49,18 +51,24 @@ Rules = [
   RowCount > 100000
 ]
 ```
-Duas falham, e você sabe por quê: foram plantadas no Lab 2. Rode as mesmas regras em `vendas`, na prata. Agora passam.
+Na bronze, `IsUnique` encontra as repetições. `IsComplete` falha se o campo vazio de `valor` foi lido como nulo. Se o crawler inferiu texto, uma string vazia conta como preenchida. Nesse caso, teste também `ColumnValues "valor" != EMPTY`. Na prata, confira se `valor` é decimal e repita as quatro regras.
 ## 6. Transformar em Iceberg {2.1.7 2.4.2}
 ```sql
 CREATE TABLE loja.vendas_ice WITH (table_type = 'ICEBERG', is_external = false, format = 'PARQUET',
   location = 's3://loja-lake-SUA_CONTA/ouro/vendas_ice/', partitioning = ARRAY['day(ts)'])
 AS SELECT * FROM loja.vendas;
-UPDATE loja.vendas_ice SET situacao = 'PAGO' WHERE venda_id = 10;
-SELECT snapshot_id, operation, committed_at FROM "loja"."vendas_ice$snapshots";
+SELECT situacao FROM loja.vendas_ice WHERE venda_id = 10;
+UPDATE loja.vendas_ice SET situacao = 'CANCELADO' WHERE venda_id = 10;
+SELECT situacao FROM loja.vendas_ice WHERE venda_id = 10;
+SELECT snapshot_id, operation, committed_at FROM "loja"."vendas_ice$snapshots" ORDER BY committed_at;
 SELECT situacao FROM loja.vendas_ice FOR VERSION AS OF ID_DO_PRIMEIRO_SNAPSHOT WHERE venda_id = 10;
 ```
 ## Quebre de propósito
-Tire `transformation_ctx` do script e rode duas vezes. O bookmark para de funcionar, e tudo é lido de novo. É uma das perguntas mais comuns sobre Glue.
+Desative o bookmark por **uma execução**, em modo de leitura. `--SOMENTE_LEITURA` é um argumento do nosso script. Ele pula a gravação.
+```bash
+aws glue start-job-run --job-name vendas-prata --arguments '{"--job-bookmark-option":"job-bookmark-disable","--SOMENTE_LEITURA":"true"}'
+```
+Confira as 300.003 linhas no log. Repita a contagem na prata. Devem continuar as mesmas 299.999 vendas.
 ## Você terminou quando
 - Tem anotado quantas vezes o Parquet leu menos que o CSV.
 - Sabe três formas de registrar uma partição, e qual usou aqui.

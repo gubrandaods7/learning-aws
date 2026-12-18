@@ -22,8 +22,8 @@ Mais de **200 serviços** são chamados direto, sem Lambda no meio. Uma Lambda q
 }
 ```
 - `Retry` vem antes de `Catch`. Só depois de esgotar as tentativas o fluxo desvia.
-- Sem `TimeoutSeconds`, uma etapa pode esperar **para sempre**.
-- **Redrive** retoma uma execução que falhou a partir da etapa com erro, sem refazer as anteriores.
+- Defina `TimeoutSeconds` para detectar uma etapa travada. Antes de repetir, confira se o serviço já gravou parte da saída.
+- **Redrive** retoma uma execução Standard elegível no estado que falhou. Se um `Catch` desviou para um aviso e o fluxo terminou em `Fail`, o redrive entra em `Fail` de novo. Corrija a causa e inicie outra execução segura para o mesmo lote.
 - Para erro de regra de negócio, não repita. Tentar três vezes um arquivo corrompido não o conserta.
 ## Map distribuído {1.3.2 1.4.10}
 ```desenho

@@ -32,6 +32,10 @@
    [
     "Um job diário falhou no meio e foi executado de novo. O que evita duplicar linhas?",
     "Idempotência: sobrescrever a partição do dia ou usar <code>MERGE</code> por chave única."
+   ],
+   [
+    "Em um DAG, quando uma etapa pode começar?",
+    "Quando todas as suas dependências tiverem terminado com sucesso, se essa for a regra do fluxo. Um ciclo impede a ordenação topológica."
    ]
   ],
   "fontes": [
@@ -42,6 +46,14 @@
    [
     "Como escolher um serviço de analytics",
     "https://docs.aws.amazon.com/decision-guides/latest/decision-guides/analytics-on-aws-how-to-choose.html"
+   ],
+   [
+    "Índices em árvore B no PostgreSQL",
+    "https://docs.aws.amazon.com/dms/latest/oracle-to-aurora-postgresql-migration-playbook/chap-oracle-aurora-pg.tables.btree.html"
+   ],
+   [
+    "Grafos de dependências no Glue",
+    "https://docs.aws.amazon.com/glue/latest/dg/workflows_api_concepts.html"
    ]
   ]
  },
@@ -83,6 +95,10 @@
    [
     "Como exigir que tudo chegue criptografado em trânsito?",
     "Política de bucket que nega quando <code>aws:SecureTransport</code> é <code>false</code>."
+   ],
+   [
+    "Liguei Bucket Key. Os arquivos antigos já usam a opção?",
+    "A mudança vale para novas gravações. Verifique os objetos existentes e atualize a criptografia deles quando necessário."
    ]
   ],
   "fontes": [
@@ -97,6 +113,22 @@
    [
     "O que é o S3",
     "https://docs.aws.amazon.com/AmazonS3/latest/userguide/Welcome.html"
+   ],
+   [
+    "S3 Bucket Keys para objetos existentes",
+    "https://docs.aws.amazon.com/AmazonS3/latest/API/API_UpdateObjectEncryption.html"
+   ],
+   [
+    "Replicação e prazo do S3 RTC",
+    "https://aws.amazon.com/s3/features/replication/"
+   ],
+   [
+    "Compromisso mensal do S3 RTC",
+    "https://aws.amazon.com/s3/sla-rtc/"
+   ],
+   [
+    "Recuperação de desastres, RPO e RTO",
+    "https://docs.aws.amazon.com/wellarchitected/latest/reliability-pillar/plan-for-disaster-recovery-dr.html"
    ]
   ]
  },
@@ -138,6 +170,10 @@
    [
     "O que é partição oculta?",
     "O Iceberg deriva a partição de uma coluna, como <code>day(ts)</code>. Quem consulta filtra por <code>ts</code> e ganha a poda sem saber da partição."
+   ],
+   [
+    "O DELETE no Athena já retirou os bytes do Parquet?",
+    "Pode ter gravado apenas as posições excluídas. Confira reescrita, snapshots, arquivos órfãos e versões no S3."
    ]
   ],
   "fontes": [
@@ -152,6 +188,14 @@
    [
     "Viagem no tempo",
     "https://docs.aws.amazon.com/athena/latest/ug/querying-iceberg-time-travel-and-version-travel-queries.html"
+   ],
+   [
+    "Como o Athena exclui linhas do Iceberg",
+    "https://docs.aws.amazon.com/athena/latest/ug/querying-iceberg-delete.html"
+   ],
+   [
+    "Compactação e limpeza de tabelas Iceberg",
+    "https://docs.aws.amazon.com/athena/latest/ug/querying-iceberg-data-optimization.html"
    ]
   ]
  },
@@ -161,9 +205,9 @@
   "topicos": "1.1.1, 1.1.9, 2.1.1, 2.1.2, 2.3.4, 2.4.1",
   "prova": [
    [
-    "Sessões de usuário que devem sumir após 24 horas",
-    "TTL",
-    "Não gasta capacidade"
+    "Sessões vencem em 24 horas e a limpeza pode esperar",
+    "TTL com verificação do vencimento pela aplicação",
+    "A remoção física pode levar dias"
    ],
    [
     "<code>ProvisionedThroughputExceededException</code> com a tabela folgada",
@@ -207,6 +251,14 @@
    [
     "Partições quentes",
     "https://docs.aws.amazon.com/amazondynamodb/latest/developerguide/throttling-key-range-limit-exceeded-mitigation.html"
+   ],
+   [
+    "Chaves simples e compostas",
+    "https://docs.aws.amazon.com/amazondynamodb/latest/developerguide/HowItWorks.CoreComponents.html"
+   ],
+   [
+    "TTL e remoção assíncrona",
+    "https://docs.aws.amazon.com/amazondynamodb/latest/developerguide/TTL.html"
    ]
   ]
  },
@@ -317,6 +369,14 @@
    [
     "Desenho de tabelas",
     "https://docs.aws.amazon.com/prescriptive-guidance/latest/query-best-practices-redshift/best-practices-tables.html"
+   ],
+   [
+    "Pausar e retomar um cluster",
+    "https://docs.aws.amazon.com/redshift/latest/mgmt/rs-mgmt-pause-resume-cluster.html"
+   ],
+   [
+    "Cobrança do Redshift Serverless",
+    "https://docs.aws.amazon.com/redshift/latest/mgmt/serverless-billing.html"
    ]
   ]
  },
@@ -381,6 +441,10 @@
    [
     "Concurrency scaling",
     "https://docs.aws.amazon.com/redshift/latest/dg/concurrency-scaling.html"
+   ],
+   [
+    "Arquivos obrigatórios no manifesto",
+    "https://docs.aws.amazon.com/redshift/latest/dg/loading-data-files-using-manifest.html"
    ]
   ]
  },
@@ -436,6 +500,10 @@
    [
     "Aurora com pgvector",
     "https://docs.aws.amazon.com/AmazonRDS/latest/AuroraUserGuide/AuroraPostgreSQL.VectorDB.html"
+   ],
+   [
+    "Inferência em lote e modelos compatíveis",
+    "https://docs.aws.amazon.com/bedrock/latest/userguide/batch-inference.html"
    ]
   ]
  },
@@ -487,6 +555,10 @@
    [
     "Como escolher um serviço de integração",
     "https://docs.aws.amazon.com/decision-guides/latest/decision-guides/application-integration-on-aws-how-to-choose.html"
+   ],
+   [
+    "Disponibilidade do Application Discovery Service",
+    "https://docs.aws.amazon.com/application-discovery/latest/userguide/application-discovery-service-availability-change.html"
    ]
   ]
  },
@@ -542,6 +614,10 @@
    [
     "Boas práticas",
     "https://docs.aws.amazon.com/lambda/latest/dg/best-practices.html"
+   ],
+   [
+    "Falhas parciais com SQS",
+    "https://docs.aws.amazon.com/lambda/latest/dg/services-sqs-errorhandling.html"
    ]
   ]
  },
@@ -588,6 +664,10 @@
    [
     "Glue Workflows ou Step Functions para um fluxo com Lambda, Glue e Redshift?",
     "Step Functions. O Workflow do Glue encadeia só crawlers e jobs do Glue."
+   ],
+   [
+    "95 de 100 valores estão preenchidos. Um limite de até 5% de nulos foi atendido?",
+    "Sim. Use <code>Completeness &quot;email&quot; &gt;= 0.95</code>. Normalize campos em branco se também contarem como ausentes."
    ]
   ],
   "fontes": [
@@ -606,6 +686,26 @@
    [
     "Desempenho do Spark no Glue",
     "https://docs.aws.amazon.com/pdfs/prescriptive-guidance/latest/tuning-aws-glue-for-apache-spark/tuning-aws-glue-for-apache-spark.pdf"
+   ],
+   [
+    "Conexão JDBC na VPC",
+    "https://docs.aws.amazon.com/glue/latest/dg/connection-JDBC-VPC.html"
+   ],
+   [
+    "Perfil de dados no DataBrew",
+    "https://docs.aws.amazon.com/databrew/latest/dg/jobs.profile.html"
+   ],
+   [
+    "Operadores e limites das regras DQDL",
+    "https://docs.aws.amazon.com/glue/latest/dg/dqdl.html"
+   ],
+   [
+    "Valores ausentes em CSV e IsComplete",
+    "https://docs.aws.amazon.com/glue/latest/dg/dqdl-rule-types-IsComplete.html"
+   ],
+   [
+    "Como habilitar a Spark UI",
+    "https://docs.aws.amazon.com/glue/latest/dg/monitor-spark-ui-jobs.html"
    ]
   ]
  },
@@ -647,6 +747,10 @@
    [
     "Por que a coluna de partição vai por último no CTAS?",
     "É exigência da sintaxe: as colunas de <code>partitioned_by</code> precisam ser as últimas do <code>SELECT</code>."
+   ],
+   [
+    "Que recurso mostra por que a conta subiu e qual cancela a consulta que lê demais?",
+    "Cost Explorer para investigar o gasto. Limite por consulta no workgroup do Athena para cancelar. Um alerta do Budgets apenas avisa."
    ]
   ],
   "fontes": [
@@ -657,6 +761,18 @@
    [
     "Projeção de partições",
     "https://docs.aws.amazon.com/athena/latest/ug/partition-projection.html"
+   ],
+   [
+    "Limites por consulta e workgroup",
+    "https://docs.aws.amazon.com/athena/latest/ug/workgroups-setting-control-limits-cloudwatch.html"
+   ],
+   [
+    "Análise de custos com Cost Explorer",
+    "https://docs.aws.amazon.com/cost-management/latest/userguide/ce-what-is.html"
+   ],
+   [
+    "Orçamentos e alertas no AWS Budgets",
+    "https://docs.aws.amazon.com/cost-management/latest/userguide/budgets-managing-costs.html"
    ]
   ]
  },
@@ -698,6 +814,10 @@
    [
     "Por que não resolver isso com uma cópia por equipe?",
     "Cópias envelhecem, custam mais e multiplicam o lugar onde um vazamento pode ocorrer."
+   ],
+   [
+    "O analista não vê CPF na tabela, mas abriu o resultado de outro usuário. Onde está a falha?",
+    "Nas permissões do S3 sobre os resultados do Athena. Isole prefixos e workgroups por perfil e revise a chave de saída."
    ]
   ],
   "fontes": [
@@ -712,6 +832,14 @@
    [
     "Considerações sobre LF-Tags",
     "https://docs.aws.amazon.com/lake-formation/latest/dg/lf-tag-considerations.html"
+   ],
+   [
+    "Permissões dos resultados do Athena",
+    "https://docs.aws.amazon.com/athena/latest/ug/security-athena-lake-formation.html"
+   ],
+   [
+    "Lake Formation e auditoria com CloudTrail",
+    "https://docs.aws.amazon.com/lake-formation/latest/dg/logging-using-cloudtrail.html"
    ]
   ]
  },
@@ -806,8 +934,12 @@
     "Não. Se precisar, coloque um Data Streams antes ou releia do S3."
    ],
    [
-    "Qual métrica mostra consumidor atrasado?",
-    "<code>IteratorAgeMilliseconds</code>."
+    "Qual métrica mostra o atraso de leitura?",
+    "Na Lambda, <code>IteratorAge</code>. No Kinesis, para chamadas GetRecords, <code>GetRecords.IteratorAgeMilliseconds</code>."
+   ],
+   [
+    "O lote do Kinesis tem as sequências 10 a 13. Só a 11 falhou. Quem pode voltar com resposta parcial?",
+    "A retomada começa na 11. A 12 e a 13 também podem voltar. Na fila SQS padrão, a resposta parcial identifica as mensagens individuais que falharam."
    ]
   ],
   "fontes": [
@@ -826,6 +958,18 @@
    [
     "Conversão de formato",
     "https://docs.aws.amazon.com/firehose/latest/dev/enable-record-format-conversion.html"
+   ],
+   [
+    "Atraso no Kinesis Data Streams",
+    "https://docs.aws.amazon.com/streams/latest/dev/monitoring-with-cloudwatch.html"
+   ],
+   [
+    "Métricas da Lambda",
+    "https://docs.aws.amazon.com/lambda/latest/dg/monitoring-metrics-types.html"
+   ],
+   [
+    "Falha parcial e retomada de lotes no Kinesis",
+    "https://docs.aws.amazon.com/lambda/latest/dg/services-kinesis-batchfailurereporting.html"
    ]
   ]
  },
@@ -877,6 +1021,14 @@
    [
     "Arquiteturas de streaming",
     "https://docs.aws.amazon.com/pdfs/whitepapers/latest/build-modern-data-streaming-analytics-architectures/build-modern-data-streaming-analytics-architectures.pdf"
+   ],
+   [
+    "Painéis operacionais no Amazon Managed Grafana",
+    "https://docs.aws.amazon.com/grafana/latest/userguide/what-is-Amazon-Managed-Service-Grafana.html"
+   ],
+   [
+    "Filtros nos painéis do Amazon Quick",
+    "https://docs.aws.amazon.com/quick/latest/userguide/subscriber-dashboards-filtering-your-view-of-the-data.html"
    ]
   ]
  },
@@ -918,6 +1070,10 @@
    [
     "Mensagens são processadas duas vezes no SQS. Primeira suspeita?",
     "Tempo de visibilidade menor que o tempo de processamento."
+   ],
+   [
+    "O fluxo avisou e terminou em Fail. Um redrive repete o job?",
+    "Não. A execução volta a Fail. Corrija a causa e faça outra execução com escrita idempotente."
    ]
   ],
   "fontes": [
@@ -936,6 +1092,10 @@
    [
     "Serviços de integração",
     "https://docs.aws.amazon.com/decision-guides/latest/decision-guides/application-integration-on-aws-how-to-choose.html"
+   ],
+   [
+    "Redrive e estados de falha",
+    "https://docs.aws.amazon.com/step-functions/latest/dg/redrive-executions.html"
    ]
   ]
  },
@@ -960,9 +1120,9 @@
     "Classifica o conteúdo"
    ],
    [
-    "Impedir que qualquer conta use outra região",
-    "SCP",
-    "Vale para toda a conta, até para administradores"
+    "Limitar regiões para usuários e papéis de contas-membro",
+    "SCP com condições por região e serviço",
+    "Verifique também onde as ações de cópia gravam os dados"
    ]
   ],
   "teste": [
@@ -977,6 +1137,10 @@
    [
     "Dados com SSE-KMS e a chave <code>aws/s3</code> podem ser lidos por outra conta?",
     "Não. É preciso recriptografar com uma chave gerenciada pelo cliente."
+   ],
+   [
+    "Posso criar o job, mas não consigo atribuir o papel. O que confiro?",
+    "<code>iam:PassRole</code> na identidade que cria o job e confiança no serviço no papel. Para um erro durante a leitura, confira as permissões de execução."
    ]
   ],
   "fontes": [
@@ -995,6 +1159,22 @@
    [
     "Macie e objetos criptografados",
     "https://docs.aws.amazon.com/macie/latest/user/discovery-supported-encryption-types.html"
+   ],
+   [
+    "Passar um papel a um serviço",
+    "https://docs.aws.amazon.com/IAM/latest/UserGuide/id_roles_use_passrole.html"
+   ],
+   [
+    "Como usar aliases no KMS",
+    "https://docs.aws.amazon.com/kms/latest/developerguide/kms-alias.html"
+   ],
+   [
+    "Estratégias de rotação de segredos",
+    "https://docs.aws.amazon.com/secretsmanager/latest/userguide/rotation-strategy.html"
+   ],
+   [
+    "Localização de achados do Macie",
+    "https://docs.aws.amazon.com/macie/latest/user/findings-locate-sd.html"
    ]
   ]
  },
@@ -1036,6 +1216,10 @@
    [
     "Lambda em VPC perdeu o acesso ao DynamoDB. O que falta?",
     "Um endpoint de gateway para o DynamoDB, ou uma rota por NAT."
+   ],
+   [
+    "Se a leitura pelo Access Point foi negada, o acesso direto pelo bucket também foi bloqueado?",
+    "A política do ponto só controla o tráfego por ele. Verifique separadamente as políticas do bucket e da identidade."
    ]
   ],
   "fontes": [
@@ -1046,6 +1230,18 @@
    [
     "VPC para o Glue acessar o RDS",
     "https://docs.aws.amazon.com/glue/latest/dg/setup-vpc-for-glue-access.html"
+   ],
+   [
+    "Política de um S3 Access Point",
+    "https://docs.aws.amazon.com/AmazonS3/latest/userguide/access-points-policies.html"
+   ],
+   [
+    "DNS no Route 53",
+    "https://docs.aws.amazon.com/Route53/latest/DeveloperGuide/Welcome.html"
+   ],
+   [
+    "Distribuição de conteúdo com CloudFront",
+    "https://docs.aws.amazon.com/AmazonCloudFront/latest/DeveloperGuide/Introduction.html"
    ]
   ]
  },
@@ -1087,12 +1283,36 @@
    [
     "Como transformar a palavra “ERROR” do log em alarme?",
     "Filtro de métrica no grupo de logs, e alarme sobre essa métrica."
+   ],
+   [
+    "Por que o filtro por dia falhou na tabela criada pelo console do CloudTrail?",
+    "Ela vem sem partições. Filtre por <code>eventtime</code> ou defina a projeção e a coluna de partição no Athena."
    ]
   ],
   "fontes": [
    [
     "CloudTrail Lake e a mudança de disponibilidade",
     "https://docs.aws.amazon.com/awscloudtrail/latest/userguide/cloudtrail-lake.html"
+   ],
+   [
+    "Tabela criada pelo console do CloudTrail",
+    "https://docs.aws.amazon.com/athena/latest/ug/create-cloudtrail-table-ct.html"
+   ],
+   [
+    "Projeção de partições dos logs no Athena",
+    "https://docs.aws.amazon.com/athena/latest/ug/create-cloudtrail-table-partition-projection.html"
+   ],
+   [
+    "Consultas no CloudTrail Lake",
+    "https://docs.aws.amazon.com/awscloudtrail/latest/userguide/cloudtrail-lake-queries.html"
+   ],
+   [
+    "Validação de integridade dos logs",
+    "https://docs.aws.amazon.com/awscloudtrail/latest/userguide/cloudtrail-log-file-validation-cli.html"
+   ],
+   [
+    "Métricas embutidas nos logs (EMF)",
+    "https://docs.aws.amazon.com/AmazonCloudWatch/latest/monitoring/CloudWatch_Embedded_Metric_Format.html"
    ]
   ]
  },
@@ -1134,6 +1354,10 @@
    [
     "Por que <code>DeletionPolicy: Retain</code> no bucket?",
     "Para os dados sobreviverem se a stack for apagada."
+   ],
+   [
+    "Qual é a ordem para publicar uma mudança com SAM?",
+    "Valide o modelo, prepare a função com build, teste localmente, confira as mudanças da pilha e implante. Verifique o resultado e o rollback em caso de falha."
    ]
   ],
   "fontes": [
@@ -1144,6 +1368,22 @@
    [
     "Guia da prova DEA-C01",
     "https://docs.aws.amazon.com/aws-certification/latest/data-engineer-associate-01/data-engineer-associate-01.html"
+   ],
+   [
+    "Cotas das APIs REST",
+    "https://docs.aws.amazon.com/apigateway/latest/developerguide/api-gateway-execution-service-limits-table.html"
+   ],
+   [
+    "Planos de uso e chaves de API",
+    "https://docs.aws.amazon.com/apigateway/latest/developerguide/api-gateway-api-usage-plans.html"
+   ],
+   [
+    "Implantação com AWS SAM",
+    "https://docs.aws.amazon.com/serverless-application-model/latest/developerguide/using-sam-cli-deploy.html"
+   ],
+   [
+    "Change sets do CloudFormation",
+    "https://docs.aws.amazon.com/AWSCloudFormation/latest/UserGuide/using-cfn-updating-stacks-changesets.html"
    ]
   ]
  },
@@ -1184,7 +1424,11 @@
    ],
    [
     "O AWS Config basta para garantir a soberania?",
-    "Não. Ele detecta depois. Para impedir, use SCP."
+    "Não. Ele detecta mudanças. Para prevenir, limite as ações e os destinos permitidos. Uma SCP só com a região da chamada pode deixar passar uma réplica externa."
+   ],
+   [
+    "Cada área concede acesso às suas tabelas segundo regras centrais. Qual é o modelo?",
+    "Federado. O centro define as regras e os domínios as aplicam. Se toda aprovação depender do centro, o modelo é centralizado."
    ]
   ],
   "fontes": [
@@ -1203,6 +1447,26 @@
    [
     "Unidades de domínio",
     "https://docs.aws.amazon.com/sagemaker-unified-studio/latest/userguide/domain-units.html"
+   ],
+   [
+    "Linhagem no Unified Studio",
+    "https://docs.aws.amazon.com/sagemaker-unified-studio/latest/userguide/datazone-data-lineage.html"
+   ],
+   [
+    "Revogação de uma assinatura",
+    "https://docs.aws.amazon.com/sagemaker-unified-studio/latest/userguide/revoke-subscription.html"
+   ],
+   [
+    "Alcance de uma SCP",
+    "https://docs.aws.amazon.com/organizations/latest/userguide/orgs_manage_policies_scps.html"
+   ],
+   [
+    "Região da chamada e impacto em outras regiões",
+    "https://docs.aws.amazon.com/IAM/latest/UserGuide/reference_policies_condition-keys.html#condition-keys-requestedregion"
+   ],
+   [
+    "Restrição da região na criação de buckets",
+    "https://docs.aws.amazon.com/AmazonS3/latest/userguide/example-policies-s3.html"
    ]
   ]
  },
@@ -1291,6 +1555,14 @@
    [
     "Desempenho do Spark no Glue",
     "https://docs.aws.amazon.com/pdfs/prescriptive-guidance/latest/tuning-aws-glue-for-apache-spark/tuning-aws-glue-for-apache-spark.pdf"
+   ],
+   [
+    "Regra Completeness",
+    "https://docs.aws.amazon.com/glue/latest/dg/dqdl-rule-types-Completeness.html"
+   ],
+   [
+    "AWS Well-Architected Tool",
+    "https://docs.aws.amazon.com/wellarchitected/latest/userguide/tool.html"
    ]
   ]
  }

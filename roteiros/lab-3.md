@@ -15,7 +15,9 @@ laboratorio/aws/coleta_dolar.py
 Repare em três escolhas: o dia entra por parâmetro, para poder **reprocessar**; o nome do arquivo é fixo, para ser **idempotente**; e a resposta é gravada **crua**.
 ## 2. Papel, fila e função {4.1.4 4.2.6 1.3.4}
 ```bash
-# se abriu um terminal novo, refaça as variáveis CONTA, BUCKET e CHAVE do Lab 1
+# Em um terminal novo, recupere os recursos do Lab 1
+export CONTA=$(aws sts get-caller-identity --query Account --output text)
+export BUCKET=loja-lake-$CONTA
 export CHAVE=$(aws kms describe-key --key-id alias/loja-lake --query KeyMetadata.KeyId --output text)
 aws sqs create-queue --queue-name dolar-falhas --attributes MessageRetentionPeriod=1209600
 aws iam create-role --role-name coleta-dolar --assume-role-policy-document file://confia-lambda.json
@@ -52,8 +54,8 @@ aws cloudwatch put-metric-alarm --alarm-name dolar-falhou --namespace AWS/SQS \
   --comparison-operator GreaterThanThreshold --alarm-actions $TOPICO
 ```
 ## Quebre de propósito
-Troque a variável `BUCKET` da função por um nome que não existe e chame de forma **assíncrona**, com `--invocation-type Event`. Em alguns minutos, depois de duas novas tentativas, a mensagem chega à fila, e o e-mail, à sua caixa. Leia na fila o campo `responsePayload`: ele traz o erro.
-Depois repita com a chamada síncrona. A fila **não** recebe nada. Entendeu por quê? O destino só vale para chamada assíncrona.
+Anote o valor de `BUCKET` e troque-o na função por um bucket inexistente. Espere a atualização e repita a chamada do passo 3 com `--invocation-type Event` e um dia que retornou cotação. Sem cotação, a função termina antes de gravar. Após as tentativas, procure o erro em `responsePayload` na fila e confira o alarme.
+Depois repita com a chamada síncrona. A fila **não** recebe nada. Entendeu por quê? O destino só vale para chamada assíncrona. Restaure `BUCKET` e confirme que a coleta voltou a funcionar.
 ## Você terminou quando
 - A falha chegou sozinha ao seu e-mail.
 - Explica por que o papel não precisa de `s3:*`.

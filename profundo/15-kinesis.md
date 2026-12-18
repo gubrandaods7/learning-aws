@@ -17,7 +17,8 @@ O **replay** só existe dentro da retenção. Com 24 horas, um erro de sexta des
 ```desenho
 fluxo({"a": (0, 0, "app", "Site", "", "n"), "b": (0, 1, "app", "Aplicativo", "", "n"), "c": (0, 2, "srv", "Loja física", "", "n"), "k": (1, 1, "onda", "Data Streams", "um stream", "move"), "f": (2, 0, "onda", "Firehose", "grava no lake", "move"), "l": (2, 1, "raio", "Lambda", "alerta de fraude", "proc"), "r": (2, 2, "srv", "Redshift", "painel ao vivo", "store")}, ["a>k", "b>k", "c>k", "k>f", "k>l", "k>r"], "Fan-in é muita origem entrando em um lugar. Fan-out é um evento servindo a muitos consumidores.")
 ```
-Até dois ou três consumidores, a leitura comum basta. A partir daí, ou se algum exige menos de 200 ms, registre os consumidores em **enhanced fan-out**: cada um ganha 2 MB/s por shard e recebe por empurrão, com cerca de 70 ms de atraso. Custa a mais por consumidor.
+**Fan-in:** some as taxas de todos os produtores. Três fontes com 400 registros/s de 500 bytes cada totalizam 1.200 registros/s e 600.000 bytes/s, sem agregação. No modo provisionado, o limite de 1.000 registros/s exige pelo menos dois shards, mesmo abaixo de 1 MiB/s. Distribua as chaves entre eles.
+**Fan-out:** na leitura compartilhada, some o volume lido por todos os consumidores em cada shard. Dois leitores de 1,5 MiB/s cada já superam os 2 MiB/s compartilhados. O **enhanced fan-out** oferece até 2 MiB/s por shard para cada consumidor registrado, com entrega por envio direto.
 ## Lambda lendo o Kinesis {1.1.7 1.3.2 3.3.4}
 | Situação | Ajuste |
 | O atraso cresce, e a função é rápida | Lote maior ou `ParallelizationFactor` |
@@ -25,7 +26,9 @@ Até dois ou três consumidores, a leitura comum basta. A partir daí, ou se alg
 | Um registro ruim trava o shard | `BisectBatchOnFunctionError`, limite de tentativas e destino de falha |
 | Quero somar por minuto | Janela fixa da própria Lambda, de até 15 minutos |
 | Quero ignorar parte dos eventos | Filtro no mapeamento |
-A métrica que conta a história é `IteratorAge`: a idade do último registro lido. Se ela se aproxima da retenção, você está prestes a **perder dados**. Crie o alarme em metade da retenção.
+A métrica que conta a história é `IteratorAge`: a idade do último registro lido. Se ela se aproxima da retenção, você está prestes a **perder dados**. Defina o alarme com folga para recuperar o atraso antes do fim da retenção.
+No CloudWatch, procure `IteratorAge` em `AWS/Lambda` e `GetRecords.IteratorAgeMilliseconds` em `AWS/Kinesis` para leituras por GetRecords. As duas medem atraso em milissegundos, em pontos diferentes do consumo.
+Com `ReportBatchItemFailures` ligado, a função informa os itens com erro. No **SQS padrão**, as mensagens bem-sucedidas saem da fila. No **Kinesis**, o menor número de sequência com falha vira o ponto de retomada. Se falhar o 11 do lote 10, 11, 12 e 13, o 12 e o 13 podem voltar. Grave de forma idempotente.
 # Firehose
 ## O que cabe no caminho {1.1.2 1.2.6 1.1.12}
 ```desenho
@@ -66,4 +69,4 @@ conta([("Chegam", "2 MB por segundo", "120 MB por minuto"), ("Buffer de 5 MB ou 
 - **Aumentar shards não conserta chave ruim.** Se tudo tem a mesma chave, um shard recebe tudo.
 - **“Vários consumidores com vazão dedicada”** é enhanced fan-out, não mais shards.
 - **Limite de 1 MB/s e 1.000 registros/s** vale o que estourar primeiro. Evento minúsculo estoura pela quantidade: junte vários com a KPL.
-- **`ProvisionedThroughputExceededException` na leitura** é consumidor demais, não falta de gravação.
+- Na leitura compartilhada, confira bytes por segundo e chamadas de `GetRecords` por shard. Um único leitor também pode exceder o limite.

@@ -7,7 +7,7 @@ Um warehouse sem servidor, com carga pelo `COPY`, tabela bem desenhada, view mat
 | Temas | 6, 7 |
 ## 1. Papel e workgroup {4.1.4 3.2.5}
 No console do Redshift, crie o workgroup `lab` com **4 RPUs**, namespace `lab`, usuário administrador com senha no **Secrets Manager** e um papel IAM novo, com acesso ao bucket `loja-lake-…`. Em **Limits**, defina um máximo de **2 RPU-horas por dia**, com ação de desligar as consultas.
-O papel criado pelo console não conhece a sua chave. Acrescente a ele `kms:Decrypt` e `kms:GenerateDataKey` na chave `alias/loja-lake`.
+Defina o papel como padrão do namespace para usar `IAM_ROLE default`. Autorize `kms:Decrypt` e `kms:GenerateDataKey` no ARN da chave associada a `alias/loja-lake`. A política da chave também precisa permitir o uso pelo papel ou delegar ao IAM.
 Abra o **Query Editor v2** e conecte no workgroup.
 ## 2. Desenhar e carregar {2.3.1 2.4.1 2.4.5}
 ```sql
@@ -55,7 +55,7 @@ SET SESSION AUTHORIZATION bia; SELECT cpf FROM clientes LIMIT 3;  -- mascarado
 RESET SESSION AUTHORIZATION;   SELECT cpf FROM clientes LIMIT 3;  -- inteiro
 ```
 ## Quebre de propósito
-Suba um CSV com letra na coluna `valor`, rode o `COPY` e leia o motivo em `SYS_LOAD_ERROR_DETAIL`. Depois, abra duas abas: em uma, `BEGIN; UPDATE vendas SET valor = valor;` sem terminar. Na outra, tente um `ALTER TABLE`. Ache o culpado em `SVV_TRANSACTIONS`.
+Em um prefixo separado de `bronze/vendas/`, suba um CSV com letra na coluna `valor`. Aponte o `COPY` só para esse arquivo e leia o motivo em `SYS_LOAD_ERROR_DETAIL`. Depois, abra duas abas: em uma, `BEGIN; UPDATE vendas SET valor = valor;` sem terminar. Na outra, tente um `ALTER TABLE`. Ache o culpado em `SVV_TRANSACTIONS`.
 ## Limpeza
 Apague o workgroup **e** o namespace, sem snapshot final. Apague também o segredo criado pelo console.
 ## Você terminou quando

@@ -9,11 +9,12 @@
 | Errar | Não desconta. **Nunca deixe em branco** |
 | Preço | US$ 150 |
 A nota é **do conjunto**: não há mínimo por domínio. Ir mal em um não reprova.
-| Domínio | Peso | Na prática |
-| 1. Ingerir e transformar | 34% | Cerca de 22 questões |
-| 2. Guardar dados | 26% | Cerca de 17 |
-| 3. Operar e monitorar | 22% | Cerca de 14 |
-| 4. Segurança e governança | 18% | Cerca de 12 |
+| Domínio | Peso na nota | Equivalente em 50 questões pontuadas |
+| 1. Ingerir e transformar | 34% | 17 questões |
+| 2. Guardar dados | 26% | 13 |
+| 3. Operar e monitorar | 22% | 11 |
+| 4. Segurança e governança | 18% | 9 |
+A distribuição das 15 questões sem nota é desconhecida. Responda às 65. A nota é calculada em escala, então 720 pontos não equivalem diretamente a 72% de acertos.
 ## Preparar
 1. Peça o **ESL +30** na conta de certificação **antes** de marcar a prova. Vale para quem não tem o inglês como língua nativa.
 2. Confira se o nome na conta é **idêntico** ao do documento.

@@ -15,8 +15,9 @@ Cada job do Glue e cada worker do EMR ocupa **IPs** da sub-rede. Uma sub-rede `/
 | Lambda | Redshift | 5439 | Entrada do grupo do Redshift |
 | Aplicação | MSK com IAM | 9098 | Entrada do grupo do MSK |
 | Função | EFS | 2049 | Entrada do grupo do EFS |
-| Qualquer um | Endpoint de interface | 443 | Entrada do grupo do endpoint |
+| Cliente autorizado | Endpoint de interface HTTPS | 443 | Entrada no grupo do endpoint, com origem no grupo do cliente |
 Outras portas para reconhecer: MySQL 3306, SQL Server 1433, Oracle 1521, SFTP 22.
+O **Route 53** resolve nomes por DNS, inclusive em zonas privadas. O **CloudFront** distribui conteúdo HTTP e HTTPS com cache próximo ao usuário. Para entregar arquivos de parceiros por SFTP, use Transfer Family.
 Citar **outro grupo** no lugar de um IP é a forma correta dentro da VPC: os IPs mudam, e o grupo continua valendo.
 # Ligar redes
 ## Conectar duas VPCs, ou a empresa {4.1.5 1.2.2}
@@ -37,10 +38,18 @@ Citar **outro grupo** no lugar de um IP é a forma correta dentro da VPC: os IPs
 ```json
 {"Statement": [{"Sid": "SoBucketsDaEmpresa", "Effect": "Allow", "Principal": "*",
   "Action": ["s3:GetObject", "s3:PutObject", "s3:ListBucket"],
-  "Resource": ["arn:aws:s3:::loja-*", "arn:aws:s3:::loja-*/*"]}]}
+  "Resource": ["arn:aws:s3:::loja-lake", "arn:aws:s3:::loja-lake/*"]}]}
 ```
-Isso impede que alguém, de dentro da VPC, copie dados para um bucket **pessoal**. Mas atenção: serviços como o ECR e o próprio Glue usam buckets da AWS por baixo, que precisam entrar na lista.
+A política do **endpoint** limita quais operações passam por ele. Neste exemplo, só passam as três ações indicadas no bucket especificado. Confira se ECR e Glue também precisam acessar buckets da AWS. Outro caminho de rede fica fora desse controle.
 Na mão contrária, a política do bucket aceita só o endpoint: `Deny` quando `aws:SourceVpce` for diferente do seu. Cuidado para não se trancar do lado de fora, porque o console também será negado.
+Um **S3 Access Point** dá um endereço e uma política próprios para cada aplicação. Para permitir a leitura de `ouro/` por um papel através do ponto `relatorios`, a política do ponto pode incluir esta declaração. O bucket também precisa autorizar ou delegar o acesso.
+```json
+{"Effect": "Allow",
+ "Principal": {"AWS": "arn:aws:iam::111122223333:role/analista"},
+ "Action": "s3:GetObject",
+ "Resource": "arn:aws:s3:us-east-1:111122223333:accesspoint/relatorios/object/ouro/*"}
+```
+Teste o mesmo objeto pelo ponto e pelo endereço direto do bucket. A política do ponto só vale ao passar por ele.
 # Diagnosticar
 ## O erro diz onde está o problema {4.1.1 3.3.4}
 | Erro | Camada | Olhe |

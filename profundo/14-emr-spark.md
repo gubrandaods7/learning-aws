@@ -59,6 +59,7 @@ Uma UDF comum manda cada linha do Spark para o Python e de volta. Em ordem de pr
 | **S3DistCp** | Copia muito dado entre S3 e HDFS em paralelo, e junta arquivos pequenos |
 | **EMR Studio** | Notebooks Jupyter ligados ao cluster ou ao Serverless |
 Se o cluster não sobe, olhe o log do bootstrap no S3. Se a etapa falha, olhe `stderr` em `steps/`. Se o job falha no meio, olhe os logs dos containers YARN.
+Para agregar dados do S3, escolha onde a transformação vai rodar. Um **job Glue** pode ler pelo catálogo e gravar Parquet. Uma **etapa do EMR** pode executar o script Spark com bibliotecas do cluster. Com os dados já no **Redshift**, um `INSERT ... SELECT ... GROUP BY` aproveita o próprio banco e evita uma extração.
 ## Onde os dados ficam {2.1.1 2.1.2 2.3.6}
 | | HDFS | S3 |
 | Vive além do cluster | Não | Sim |

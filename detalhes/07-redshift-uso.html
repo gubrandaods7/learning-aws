@@ -1,4 +1,4 @@
-<h3>COPY e UNLOAD</h3><p class="cc"><code>MANIFEST</code> lista exatamente os arquivos a carregar, e evita carga parcial ou duplicada.</p>
+<h3>COPY e UNLOAD</h3><p class="cc"><code>MANIFEST</code> lista os arquivos da carga. Marque os obrigatórios e evite repetir entradas. Executar o mesmo COPY duas vezes ainda pode duplicar linhas.</p>
 <pre><span class="k">COPY</span> vendas <span class="k">FROM</span> <span class="s">&#x27;s3://meu-lake/ouro/vendas/&#x27;</span>
 IAM_ROLE <span class="s">&#x27;arn:aws:iam::111122223333:role/redshift-lake&#x27;</span>
 FORMAT <span class="k">AS</span> PARQUET;
