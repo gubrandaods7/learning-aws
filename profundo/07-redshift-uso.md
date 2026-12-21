@@ -59,6 +59,7 @@ A materializada se atualiza com `REFRESH` ou `AUTO REFRESH YES`. Quando a consul
 - **Concurrency scaling** se liga por fila.
 - Quem entra em cada fila é decidido por usuário, papel ou **grupo de consulta** (`SET query_group TO 'painel'`).
 - No modo manual, há até 8 filas criadas por você.
+- **Regras de monitoramento de consulta** (QMR) vigiam cada consulta da fila: tempo de execução, CPU, linhas lidas, dados derramados em disco. Passou do limite, a regra **registra** ou **cancela** a consulta. No WLM manual, também pode **mudar a consulta de fila**. No automático, pode mudar a prioridade. É a resposta para “cancelar sozinho a consulta que passa de uma hora”. No Serverless, o workgroup tem limites de consulta com a mesma ideia.
 ## Rodar SQL sem conexão aberta: Data API {3.1.3 1.2.8 1.3.1}
 ```python
 rs = boto3.client("redshift-data")

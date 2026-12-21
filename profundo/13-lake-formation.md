@@ -8,6 +8,7 @@ No **modelo do lake**, defina o grão da tabela, as colunas e as partições ant
 5. Conceda `DESCRIBE` no banco e `SELECT` na tabela, ou por LF-Tag.
 6. Confira com o papel de um usuário comum, nunca com o seu.
 Se os arquivos usam SSE-KMS, o papel do registro precisa de `kms:Decrypt`. É o erro que mais aparece depois de configurar tudo certo.
+Se outras equipes já leem essas tabelas só com IAM e não podem parar, registre o local em **modo de acesso híbrido**. Os papéis que você incluir passam a obedecer ao Lake Formation, e os demais seguem com as permissões do IAM e do S3 até a migração terminar.
 ## Quem obedece ao Lake Formation {4.2.4 4.5.6}
 | Motor | Tabela e coluna | Linha e célula |
 | Athena | Sim | Sim |

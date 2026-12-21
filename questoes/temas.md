@@ -381,7 +381,7 @@ Um job do Glue deve começar sempre que um arquivo maior que zero chegar à past
 + Eventos do S3 no EventBridge, com filtro por prefixo e tamanho, iniciando um workflow do Glue | Elimina a Lambda e filtra pelo tamanho.
 - Agendar o job a cada 5 minutos | Roda sem necessidade e atrasa.
 - Notificação do S3 direto para o Glue | Os destinos diretos são Lambda, SQS e SNS.
-- Um crawler por evento, que chama o job | O crawler não inicia job sozinho fora de um workflow.
+- Um crawler por evento, que chama o job | O crawler só cataloga. Iniciar o job exigiria um gatilho à parte, e o crawler não filtra por tamanho.
 
 @ 1.3.4 1.1.10
 Cada pedido novo deve ser processado por três sistemas independentes. Se um deles cair, não pode perder mensagens nem atrasar os outros. Qual arquitetura usar?

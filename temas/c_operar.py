@@ -67,8 +67,8 @@ tema("sql", "SQL que cai na prova", "Função de janela, deduplicação e pivot 
 ("", "", grade(["dia", "valor", "media_3d", "acumulado"], [["01/01", "100", "100,00", "100"], ["02/01", "!140", "120,00", "240"], ["03/01", "!120", "120,00", "360"], ["04/01", "!200", "+153,33", "560"]], "Média móvel de 3 dias. Em laranja, a janela que a última linha enxerga: (140 + 120 + 200) ÷ 3.", True)
  + codigo("sql", "AVG(valor) OVER (PARTITION BY loja ORDER BY dia\n                 ROWS BETWEEN 2 PRECEDING AND CURRENT ROW) AS media_3d")),
 ("GROUP BY junta, OVER não", "Os dois somam por loja. Um devolve uma linha por loja. O outro mantém cada venda e põe o total ao lado.", lados(
-  ("GROUP BY loja", "n", grade(["loja", "total"], [["loja_a", "+560"], ["loja_b", "+340"]], mono=True, solto=True)),
-  ("SUM() OVER (PARTITION BY loja)", "proc", grade(["loja", "valor", "total"], [["loja_a", "100", "+560"], ["loja_a", "140", "+560"], ["loja_b", "80", "+340"], ["loja_b", "60", "+340"]], "", True, True)))),
+  ("GROUP BY loja", "n", grade(["loja", "total"], [["loja_a", "+240"], ["loja_b", "+140"]], mono=True, solto=True)),
+  ("SUM() OVER (PARTITION BY loja)", "proc", grade(["loja", "valor", "total"], [["loja_a", "100", "+240"], ["loja_a", "140", "+240"], ["loja_b", "80", "+140"], ["loja_b", "60", "+140"]], "", True, True)))),
 ("Ficar só com o registro mais recente", "`ROW_NUMBER` numera dentro de cada cliente, do mais novo para o mais velho. Depois, é só pegar o número 1.",
  grade(["cliente_id", "uf", "atualizado_em", "rn"], [["+10", "+RJ", "+05/01 09:30", "+1"], ["~10", "~SP", "~01/01 08:00", "~2"], ["+11", "+MG", "+02/01 10:00", "+1"], ["+12", "+BA", "+03/01 11:00", "+1"], ["~12", "~BA", "~03/01 11:00", "~2"]], "`DISTINCT` só resolveria o cliente 12, que tem duas linhas idênticas.", True)),
 ("Comparar com a linha de cima", "", grade(["dia", "valor", "LAG(valor)", "variação"], [["01/01", "100", "~NULL", "~NULL"], ["02/01", "140", "100", "+40"], ["03/01", "120", "140", "--20"], ["04/01", "200", "120", "+80"]], "", True)),

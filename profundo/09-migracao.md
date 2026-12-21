@@ -60,6 +60,7 @@ Detalhe de segurança: o endpoint pode ficar dentro da VPC, com security group q
 conta([("Volume", "80 TB × 8", "640.000 Gb"), ("Link útil", "500 Mbps × 70%", "0,35 Gbps"), ("Tempo", "640.000 ÷ 0,35", "1,8 milhão de s"), ("Em dias", "1.828.571 ÷ 86.400", "21 dias")], "Se o prazo é de duas semanas, a rede não dá conta. Se é de dois meses, DataSync com limite de banda resolve.")
 ```
 A linha Snow diminuiu nos últimos anos: o Snowcone e o Snowmobile saíram de catálogo, e os aparelhos Snowball deixaram de ser oferecidos a clientes novos. A alternativa atual é levar os dados a um **AWS Data Transfer Terminal**, um local com conexão rápida, ou contratar Direct Connect. Na prova, o raciocínio da conta continua valendo.
+Questões escritas antes de novembro de 2025 ainda podem trazer o **Snowball Edge** entre as alternativas. Se a conta mostra que a rede não dá conta no prazo, ele é a resposta esperada.
 # Na hora da prova
 ## Pegadinhas deste tema
 - **“Replicação contínua com transformação pesada”** não é trabalho do DMS. Ele entrega no S3 ou no Kinesis, e o Glue ou o Flink transforma.

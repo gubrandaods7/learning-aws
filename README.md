@@ -95,6 +95,7 @@ As cores têm sempre o mesmo significado: azul processa, verde guarda, laranja m
 ## O que foi conferido
 
 - O conteúdo foi escrito a partir da documentação da AWS, consultada em dezembro de 2026. Limites, preços e nomes mudam: antes da prova, confira pelos links em **Revisar**.
+- Em 21/12/2026, os 24 temas, as 208 questões e a lista de habilidades foram revisados contra a versão 1.2 do guia oficial, publicada em 26/11/2026. As 120 habilidades conferem com o guia. A página **Dia da prova** lista as mudanças recentes da AWS e como a prova costuma tratá-las.
 - Os casos reais vêm de publicações da AWS, das próprias empresas ou da imprensa técnica, com link em cada um. Os números são os que elas divulgaram.
 - Os resultados na página **Exemplos** vêm da execução dos programas em `laboratorio/`. Os dados são inventados para o exercício.
 - Nada foi executado em uma conta da AWS. O simulador cobre a API, não o desempenho, o preço nem todos os limites do serviço real.

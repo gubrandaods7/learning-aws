@@ -49,6 +49,7 @@ O **CloudWatch Contributor Insights** para DynamoDB mostra quais chaves recebem 
 | `BatchGetItem` | 100 itens ou 16 MB | Reenvie `UnprocessedKeys` |
 | `TransactWriteItems` | 100 itens ou 4 MB, tudo ou nada | Divida a transação |
 Um lote **não** é transação: alguns itens podem entrar e outros não. Para varrer rápido uma tabela grande, o `Scan` aceita `Segment` e `TotalSegments` e roda em paralelo, gastando a capacidade mais depressa.
+O DynamoDB não bloqueia linhas como um banco relacional. Para dois processos não sobrescreverem a mesma alteração, use **bloqueio otimista**: guarde um número de versão no item e grave com `ConditionExpression` exigindo a versão que você leu. Se outro processo gravou antes, a gravação falha com `ConditionalCheckFailedException`. Releia e tente de novo.
 ## TTL sem surpresa {2.3.4}
 - O atributo precisa ser **número**, em segundos desde 1970. Texto ou milissegundos não funcionam, e nada avisa.
 - A exclusão acontece em alguns dias após o vencimento. Enquanto isso, o item **continua aparecendo** nas consultas. Filtre pelo atributo. Uma sessão com prazo rígido precisa ser recusada pela aplicação assim que vencer, mesmo que o item ainda exista.
@@ -73,6 +74,7 @@ Nos dois casos, o consumidor Lambda pode receber um registro mais de uma vez. Us
 **Importar do S3** faz o inverso, em CSV, DynamoDB JSON ou Ion, e sempre para uma **tabela nova**.
 ## Proteger {2.3.6 4.2.5 4.3.2}
 - **PITR:** volta a qualquer segundo dos últimos 35 dias, no máximo. Restaura em uma tabela nova.
+- **Tabelas globais:** réplicas em várias regiões, e todas aceitam leitura e gravação. No modo padrão, a replicação é assíncrona, em geral em cerca de um segundo, e no conflito vale a gravação mais recente. É a resposta para “continuar se a região cair” e “baixa latência em outro continente”. Do ponto de vista da soberania, é dado saindo da região.
 - **Backup sob demanda** e **AWS Backup:** guardam por anos e copiam para outra conta ou região.
 - **Criptografia:** sempre ligada. Você escolhe a chave: da AWS, do KMS gerenciada pela AWS ou sua.
 - **Rede:** endpoint de VPC do tipo **gateway**, sem custo, como o do S3.

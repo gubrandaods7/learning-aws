@@ -13,7 +13,7 @@ Mais de **200 serviços** são chamados direto, sem Lambda no meio. Uma Lambda q
 "CarregaPedidos": {
   "Type": "Task",
   "Resource": "arn:aws:states:::glue:startJobRun.sync",
-  "Arguments": {"JobName": "pedidos-prata"},
+  "Parameters": {"JobName": "pedidos-prata"},
   "TimeoutSeconds": 3600,
   "Retry": [{"ErrorEquals": ["Glue.ConcurrentRunsExceededException", "States.Timeout"],
              "IntervalSeconds": 60, "MaxAttempts": 3, "BackoffRate": 2, "JitterStrategy": "FULL"}],
