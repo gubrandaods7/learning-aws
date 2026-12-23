@@ -42,7 +42,7 @@ $$(".qz").forEach(z => {
 });
 
 /* ---------- cartões dos simulados e treino sorteado ---------- */
-const SIMS = [["Simulado 1", "Em português. Mede o conteúdo. Faça quando terminar os 24 temas."], ["Simulado 2", "Em inglês, no estilo da prova, com explicação em português. Faça uma semana antes."]];
+const SIMS = [["Simulado 1", "Em português. Mede o conteúdo. Faça quando terminar os 24 temas."], ["Simulado 2", "Em inglês, no estilo da prova, com explicação em português. Faça duas semanas antes."], ["Simulado 3", "Em inglês, com questões que não aparecem nos outros. Guarde para a última semana."]];
 const porc = (a, t) => Math.round(100 * a / t);
 const minuto = s => `${Math.floor(s / 60)}:${String(s % 60).padStart(2, "0")}`;
 function cartoes() {
@@ -75,7 +75,7 @@ function simulado(n) {
   clearInterval(relogio); alvo.dataset.nome = tit; alvo.replaceChildren();
   let a = est[id];
   if (!a?.r) {
-    alvo.append(cria("h1", "", tit), cria("p", "lead", n === 2 ? "65 questões em inglês, com os pesos da prova. As explicações, no fim, são em português." : "65 questões em português, com os pesos da prova. As explicações aparecem no fim."));
+    alvo.append(cria("h1", "", tit), cria("p", "lead", n > 1 ? "65 questões em inglês, com os pesos da prova. As explicações, no fim, são em português." : "65 questões em português, com os pesos da prova. As explicações aparecem no fim."));
     alvo.append(cria("div", "prosa", `<ul style="margin-top:28px"><li>Faça de uma vez, sem consultar nada.</li><li>Se fechar a página, o tempo para, e você continua de onde estava.</li><li>Pode marcar questões para rever antes de entregar.</li><li>O alvo é <b>80%</b>. A nota oficial usa outra escala, então não há conversão exata.</li></ul>`));
     const f = cria("div", "filtros"); alvo.append(f);
     for (const [t, m] of [["Começar, com 160 minutos (ESL +30)", 160], ["Começar, com 130 minutos", 130]]) { const b = cria("button", "feitobt" + (m === 160 ? " cheio" : ""), t); b.type = "button"; f.append(b); b.onclick = () => { salva(id, { r: {}, m: [], g: 0, lim: m, q: 0 }); simulado(n); scrollTo(0, 0); }; }

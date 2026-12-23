@@ -15,6 +15,12 @@ WHERE NOT EXISTS (SELECT 1 FROM pedidos p WHERE p.cliente_id = c.id);
 ```
 Prefira `NOT EXISTS` a `NOT IN`: se houver **um nulo** na lista, `NOT IN` não devolve nada.
 **Multiplicação de linhas** é o erro que mais engana: o cliente 3 tem dois pedidos, então somar o limite de crédito dele depois do `JOIN` conta em dobro. Agregue **antes** de juntar.
+Para comparar duas listas inteiras, empilhe em vez de juntar:
+| Operador | Devolve |
+| `UNION ALL` | Tudo, com repetição. É o mais rápido |
+| `UNION` | Tudo, sem repetição |
+| `INTERSECT` | O que está nas duas |
+| `EXCEPT` | O que está na primeira e falta na segunda. Bom para achar a linha que não chegou ao destino |
 ## CTE, subconsulta e view {3.2.3}
 | | Vive | Guarda dado? | Use para |
 | CTE (`WITH`) | Uma consulta | Não | Dar nome a etapas |
@@ -78,7 +84,9 @@ SELECT produto, valor,
        NTILE(4) OVER (ORDER BY valor DESC)                AS quartil
 FROM vendas_produto;
 ```
-Com `acumulada <= 0.8` você acha os produtos que somam 80% da receita.
+Com `acumulada <= 0.8` você acha os produtos que, do maior para o menor, somam até 80% da receita.
+`LAG` olha a linha **anterior** e `LEAD` olha a **seguinte**, dentro da mesma janela.
+A **mediana** resiste a valores extremos, e a média não. No Redshift, `PERCENTILE_CONT(0.5) WITHIN GROUP (ORDER BY valor)`. No Athena, `approx_percentile(valor, 0.5)`, que é aproximado e barato. Troque por `0.95` para saber o tempo que atende 95% dos casos.
 # Mudar dados
 ## MERGE: um comando para três casos {3.2.3 2.4.2}
 | | Athena, em Iceberg | Redshift |
@@ -102,10 +110,11 @@ Guarde em **UTC** e converta na hora de mostrar. Uma venda às 22h30 de 31 de ja
 | `COALESCE(desconto, 0)` | Troca nulo por zero |
 | `NULLIF(total, 0)` | Vira nulo se for zero. Evita divisão por zero |
 | `''` | Texto vazio, diferente de nulo |
+`CAST` para a consulta se um valor não converte. `TRY_CAST`, no Athena e no Redshift, devolve nulo e segue. Conte esses nulos: `doze` em uma coluna de valor é erro da origem.
 # Na hora da prova
 ## Como ler uma questão com SQL
 1. Veja o **destino**: qual é o grão da resposta? Uma linha por cliente ou por pedido?
 2. Elimine a alternativa com **função de janela no `WHERE`** ou agregação fora do `HAVING`.
-3. Procure a **palavra do motor**: `DISTKEY`, `LISTAGG` e `QUALIFY` são do Redshift.
+3. Procure a **palavra do motor**: `DISTKEY`, `SORTKEY` e `QUALIFY` são do Redshift. `LISTAGG` e `UNNEST` existem no Redshift e no Athena.
 4. Se o assunto é custo no Athena, a resposta está na **partição e nas colunas**, não na forma da consulta.
 5. “Duplicatas, ficando com a mais recente” é `ROW_NUMBER`, nunca `DISTINCT`.

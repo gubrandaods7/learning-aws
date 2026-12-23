@@ -44,11 +44,12 @@ with DAG("vendas_diario", schedule="0 6 * * *", start_date=datetime(2027, 1, 1),
 ```
 | Termo | Cuidado |
 | `catchup` | Com `True`, ligar uma DAG com data antiga dispara todas as execuções passadas |
-| `{{ ds }}` | A data **do dado**, não a de hoje. É o que permite reprocessar um dia |
+| `{{ ds }}` | A data **lógica** da execução, que não muda se você rodar de novo depois. É o que permite reprocessar um dia. Com `cron` diário, no Airflow 2 ela é o dia anterior, o do dado. No Airflow 3, por padrão, é o dia em que a DAG dispara |
 | Sensor | Ocupa um worker enquanto espera. Com `deferrable`, não |
 | XCom | Passa valores pequenos entre tarefas. Nunca o dado |
 | Conexões e variáveis | Guarde no Secrets Manager |
 ## Manter o ambiente {3.1.2 3.3.4 4.1.5}
+O **MWAA Serverless** roda fluxos do Airflow sem um ambiente ligado o tempo todo, com permissão IAM separada por fluxo.
 | Problema | Causa comum |
 | DAG não aparece | Erro de importação, ou arquivo fora da pasta `dags/` do bucket |
 | Tarefas presas em fila | Poucos workers: aumente o máximo, ou a classe do ambiente |
@@ -64,6 +65,7 @@ Os logs saem separados no CloudWatch: agendador, workers, processador de DAGs, s
 | **Scheduler** | Agenda com fuso, janela flexível e execução única. Prefira a ele no lugar da regra com cron |
 | **Pipes** | Liga uma origem (SQS, Kinesis, DynamoDB Streams, MSK) a um destino, com filtro e enriquecimento |
 | **Arquivo e replay** | Guarda eventos e reenvia um período |
+Em setembro de 2026, a AWS lançou um **barramento novo**: no lugar de regras, cada consumidor cria o próprio **assinante**. Ele guarda os eventos de 24 horas a 1 ano e pode entregar em ordem. O barramento de regras continua e agora se chama *Classic*. Na prova, conte com regras, arquivo e replay.
 Um `cron` da AWS tem **seis** campos: `cron(30 6 ? * MON-FRI *)`. Dia do mês e dia da semana não podem ser usados juntos: um dos dois vira `?`. O Scheduler aceita `America/Sao_Paulo`, e a regra comum só UTC.
 Para agendar **crawler e job do Glue**, há três formas: gatilho do próprio Glue, EventBridge Scheduler ou o orquestrador. Se existe dependência entre eles, use a terceira.
 ## SNS e SQS juntos {1.3.4 3.3.3 1.1.10}
@@ -71,8 +73,10 @@ Para agendar **crawler e job do Glue**, há três formas: gatilho do próprio Gl
 fluxo({"e": (0, 1, "balde", "Arquivo chegou", "S3", "store"), "t": (1, 1, "sino", "Tópico SNS", "um aviso", "move"), "a": (2, 0, "fila", "Fila do faturamento", "", "move"), "b": (2, 1, "fila", "Fila do estoque", "", "move"), "c": (2, 2, "carta", "E-mail", "do time", "n")}, ["e>t", "t>a", "t>b", "t>c"], "Cada sistema lê no próprio ritmo. Se o estoque cair, a fila dele guarda, e o faturamento não percebe.")
 ```
 - **Filtro de assinatura** no SNS: cada fila só recebe o que interessa.
-- **SQS FIFO:** ordem por `MessageGroupId` e sem duplicata em 5 minutos. Vazão menor, que sobe com o modo de alta vazão.
-- Uma mensagem tem até **1 MiB**. Acima disso, mande o endereço no S3.
+- **SQS FIFO:** ordem por `MessageGroupId` e sem duplicata em 5 minutos. Vazão menor, que sobe com o modo de alta vazão. Sem ele, são 300 chamadas por segundo, ou 3.000 mensagens em lotes de 10.
+- **Fila de erros (DLQ):** é do mesmo tipo da origem. Fila FIFO só aceita DLQ FIFO.
+- **SNS FIFO:** para distribuir a várias filas FIFO sem perder a ordem nem duplicar. Não entrega em e-mail nem em endereço HTTP.
+- No SQS, uma mensagem tem até **1 MiB**. No SNS, o padrão é **256 KiB**, e o tópico pode ser configurado para até 1 MiB. Acima disso, mande o endereço no S3.
 - O SNS **não guarda**: se o destino estiver fora e não houver fila, a mensagem se perde depois das tentativas.
 # Projetar
 ## Pipeline que aguenta falha {1.3.2 1.3.3 2.3.6}

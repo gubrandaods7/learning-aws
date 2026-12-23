@@ -33,7 +33,7 @@ FROM chamadas GROUP BY 1;             -- quando a coluna é texto com JSON dentr
 | `WHERE date(ts) = ...` em tabela particionada por `dt` | `WHERE dt = ...` | Função na coluna impede pular partição |
 | Tabela pequena à esquerda do `JOIN` | Tabela **grande à esquerda** | A da direita vai para a memória de cada nó |
 | `COUNT(DISTINCT x)` | `approx_distinct(x)` | Erro perto de 2%, muito menos memória |
-| `ORDER BY` no resultado inteiro | Com `LIMIT` | Ordenação total passa por um nó só |
+| `ORDER BY` no resultado inteiro | Com `LIMIT`, ou sem `ORDER BY` | O Athena ordena em vários nós ao mesmo tempo, mas ordenar tudo ainda custa tempo e memória |
 | Vários `LIKE` em sequência | `regexp_like(x, 'a¦b¦c')` | Uma passada só |
 `Query exhausted resources at this scale factor` quer dizer que faltou memória. As saídas: menos colunas, `JOIN` na ordem certa, agregação aproximada, dividir em duas etapas com CTAS.
 Com estatísticas da tabela no Glue, o **otimizador por custo** escolhe a ordem do `JOIN` sozinho.
@@ -47,12 +47,13 @@ Com estatísticas da tabela no Glue, o **otimizador por custo** escolhe a ordem 
 | Paga | Por TB lido | Por DPU reservada, por hora |
 | Fila | Compartilhada, com limite por conta | Só sua |
 | Melhor quando | Uso irregular | Muitas consultas pesadas, ou painel que não pode esperar |
-Uma consulta de dados (DML) tem **30 minutos** por padrão, e dá para pedir aumento até 240. Cada consulta lê no máximo **1 milhão de partições**.
+Desde 1º/12/2026 existe também o motor **DuckDB**, em **preview**, que você escolhe no workgroup. Ele cobra pela computação usada, não por TB lido, e não faz consulta federada. Aqui e na prova, “Athena” é a versão 3, baseada no Trino.
+Uma consulta de dados (DML) tem tempo limite de **30 minutos** por padrão, e dá para pedir aumento até **240 minutos**. Cada consulta lê no máximo **1 milhão de partições**.
 ## Reusar o que já foi calculado {1.2.4 3.2.1}
 - **Reutilização de resultado:** a mesma consulta, dentro do prazo que você definir, volta sem ler nada. Boa para painel que cem pessoas abrem de manhã.
 - **CTAS agendado:** grava a tabela de resumo uma vez por dia, e o painel lê a pequena.
 - **SPICE no Amazon Quick:** importa o resultado, e o painel nem chama o Athena.
-- **Resultado gerenciado:** o Athena guarda a saída por 24 horas sem você criar um bucket para isso.
+- **Resultado gerenciado:** o Athena guarda a saída por 24 horas sem você criar um bucket para isso. Não funciona junto com a reutilização de resultado.
 # Integrar
 ## Notebooks com Spark {3.2.4 3.2.2 3.2.1}
 Crie um **workgroup do tipo Spark** e um notebook. A sessão começa em segundos, sem cluster, e a cobrança é por DPU-hora enquanto ela está aberta.
@@ -71,7 +72,8 @@ Use notebook para **explorar**: perfil, gráfico, teste de regra. Para rodar tod
 ```desenho
 fluxo({"a": (0, 0, "lupa", "Athena", "um só SELECT", "proc"), "l": (1, 0, "raio", "Conector", "roda em Lambda", "proc"), "d": (2, 0, "db", "DynamoDB, RDS", "e mais de 25 fontes", "store"), "s": (1, 1, "balde", "S3", "tabelas do lake", "store")}, ["a>l", "l>d", "a>s"], "O conector empurra o filtro para a origem quando consegue e grava o excesso em um bucket de apoio.")
 ```
-Serve para consulta pontual que junta o lake com um banco. Para rodar toda hora, copie o dado: cada consulta federada pesa na origem e esbarra nos limites da Lambda.
+Serve para consulta pontual que junta o lake com um banco. Para rodar toda hora, copie o dado: cada consulta federada pesa na origem, e o conector em Lambda tem os limites da Lambda. Desde abril de 2026 há também **conectores gerenciados** para 12 fontes, como DynamoDB, PostgreSQL e MySQL, que o Athena cria e mantém.
+Com a **passagem direta** (*query passthrough*), você manda a consulta inteira na linguagem da origem, e ela executa lá. Ajuda quando o filtro ou a agregação não desce sozinho. Só serve para leitura.
 ## Chamar de um programa {3.1.3 3.1.8}
 ```python
 q = athena.start_query_execution(

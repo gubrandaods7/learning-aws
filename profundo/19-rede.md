@@ -17,7 +17,7 @@ Cada job do Glue e cada worker do EMR ocupa **IPs** da sub-rede. Uma sub-rede `/
 | Função | EFS | 2049 | Entrada do grupo do EFS |
 | Cliente autorizado | Endpoint de interface HTTPS | 443 | Entrada no grupo do endpoint, com origem no grupo do cliente |
 Outras portas para reconhecer: MySQL 3306, SQL Server 1433, Oracle 1521, SFTP 22.
-O **Route 53** resolve nomes por DNS, inclusive em zonas privadas. O **CloudFront** distribui conteúdo HTTP e HTTPS com cache próximo ao usuário. Para entregar arquivos de parceiros por SFTP, use Transfer Family.
+O **Route 53** resolve nomes por DNS, inclusive em zonas privadas. No domínio raiz, como `loja.com`, não cabe `CNAME`: use um registro **alias**. O **CloudFront** distribui conteúdo HTTP e HTTPS com cache próximo ao usuário. Com um bucket privado atrás dele, use **OAC**: só o CloudFront lê o S3. Para entregar arquivos de parceiros por SFTP, use Transfer Family.
 Citar **outro grupo** no lugar de um IP é a forma correta dentro da VPC: os IPs mudam, e o grupo continua valendo.
 # Ligar redes
 ## Conectar duas VPCs, ou a empresa {4.1.5 1.2.2}

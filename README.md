@@ -16,9 +16,10 @@ Além dos temas:
 | Página | O que tem |
 |---|---|
 | Mapa da prova | As 120 habilidades do guia oficial, cada uma ligada às seções que a explicam, e o painel **Estou pronto?** |
-| Questões e simulados | 208 questões originais. Dois simulados de 65 questões com cronômetro, um em português e um em inglês, e treino sorteado |
+| Questões e simulados | 273 questões originais. Três simulados de 65 questões com cronômetro, um em português e dois em inglês, e treino sorteado |
 | Laboratórios | Sete práticas em uma conta da AWS, passo a passo, mais a preparação da conta |
 | Tabela de decisões | 80 sinais de enunciado e a resposta que costumam pedir |
+| Serviços da prova | Os 75 serviços do escopo, para que servem e onde estudar, mais a lista do que fica de fora |
 | Inglês da prova | As frases e palavras que se repetem. A prova não existe em português |
 | Dia da prova | Formato, ritmo e o que fazer quando travar |
 
@@ -65,9 +66,9 @@ Os arquivos de `laboratorio/aws/` são outra coisa: programas, políticas e mode
 1. Edite o conteúdo:
    - desenhos e exemplos: `temas/a_guardar.py`, `temas/b_mover.py` ou `temas/c_operar.py`
    - parte técnica: `detalhes/NN-tema.html` (o essencial) e `profundo/NN-tema.md` (o restante). Entre chaves, no título, vão as habilidades do guia que a seção cobre
-   - questões: `questoes/temas.md`, `questoes/simulado-1.md` e `questoes/simulado-2.md`
+   - questões: `questoes/temas.md`, `questoes/simulado-1.md`, `questoes/simulado-2.md` e `questoes/simulado-3.md`
    - laboratórios na AWS: `roteiros/lab-N.md`
-   - inglês e dia da prova: `paginas/`; tabela de decisões: `dados/decisoes.json`
+   - serviços, inglês e dia da prova: `paginas/`; tabela de decisões: `dados/decisoes.json`
    - casos reais e exercícios: `exemplos/x1_guardar.py`, `exemplos/x2_mover.py` ou `exemplos/x3_operar.py`
    - termos e definições: `glossario.py`
    - perguntas e fontes: `dados/revisao.json`
@@ -95,14 +96,15 @@ As cores têm sempre o mesmo significado: azul processa, verde guarda, laranja m
 ## O que foi conferido
 
 - O conteúdo foi escrito a partir da documentação da AWS, consultada em dezembro de 2026. Limites, preços e nomes mudam: antes da prova, confira pelos links em **Revisar**.
-- Em 21/12/2026, os 24 temas, as 208 questões e a lista de habilidades foram revisados contra a versão 1.2 do guia oficial, publicada em 26/11/2026. As 120 habilidades conferem com o guia. A página **Dia da prova** lista as mudanças recentes da AWS e como a prova costuma tratá-las.
+- Em 21/12/2026, os 24 temas, as 208 questões e a lista de habilidades foram revisados contra a versão 1.2 do guia oficial, publicada em 26/11/2026. As 120 habilidades conferem com o guia. A página **Dia da prova** lista as mudanças recentes da AWS e como a prova costuma tratá-las. Os limites e cotas de cada tema e os casos reais das páginas Exemplos foram conferidos nas fontes citadas, e a página **Serviços da prova** cobre os 75 serviços do escopo.
 - Os casos reais vêm de publicações da AWS, das próprias empresas ou da imprensa técnica, com link em cada um. Os números são os que elas divulgaram.
 - Os resultados na página **Exemplos** vêm da execução dos programas em `laboratorio/`. Os dados são inventados para o exercício.
 - Nada foi executado em uma conta da AWS. O simulador cobre a API, não o desempenho, o preço nem todos os limites do serviço real.
 - Os modelos do CloudFormation passaram no `cfn-lint`, mas não foram implantados.
 - Os comandos dos laboratórios passaram pelo simulador moto, e a lógica dos programas rodou com os dados do gerador. Nada disso foi executado em uma conta real.
-- As questões são originais, escritas a partir do guia oficial. Não há questões copiadas da prova. O gabarito dos simulados foi resolvido de novo às cegas, mas pelo mesmo autor: se discordar de uma resposta, confira na documentação.
-- Nenhum material garante a aprovação. Antes de marcar a prova, faça também o simulado oficial da AWS, no Skill Builder.
+- O simulado 3 foi escrito em 22/12/2026. Os fatos principais das respostas foram conferidos na documentação, mas ele ainda não foi resolvido às cegas.
+- As questões são originais, escritas a partir do guia oficial. Não há questões copiadas da prova. O gabarito dos simulados 1 e 2 foi resolvido de novo às cegas, mas pelo mesmo autor: se discordar de uma resposta, confira na documentação.
+- Nenhum material garante a aprovação. Antes de marcar a prova, faça também as 20 questões oficiais da AWS, gratuitas no Skill Builder. O simulado oficial completo exige assinatura. O **Calendário** diz o que fazer no lugar das aulas e dos simulados de fora.
 
 ## Créditos
 

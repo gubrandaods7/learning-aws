@@ -12,11 +12,11 @@ fluxo = {
     "DadosBons": {"Type": "Choice",
       "Choices": [{"Variable": "$.ruins", "NumericGreaterThan": 10, "Next": "Quarentena"}],
       "Default": "Registra"},
-    "Registra": {"Type": "Task", "Resource": "arn:aws:states:::dynamodb:putItem",
+    "Registra": {"Type": "Task", "Resource": "arn:aws:states:::dynamodb:putItem", "TimeoutSeconds": 60,
       "Parameters": {"TableName": "cargas",
                      "Item": {"id": {"S.$": "$.carga"}, "situacao": {"S": "PUBLICADA"}}},
       "End": True},
-    "Quarentena": {"Type": "Task", "Resource": "arn:aws:states:::sqs:sendMessage",
+    "Quarentena": {"Type": "Task", "Resource": "arn:aws:states:::sqs:sendMessage", "TimeoutSeconds": 60,
       "Parameters": {"QueueUrl": fila, "MessageBody.$": "$.carga"},
       "Next": "Falhou"},
     "Falhou": {"Type": "Fail", "Error": "QualidadeBaixa", "Cause": "Mais de 10 linhas ruins"}}}

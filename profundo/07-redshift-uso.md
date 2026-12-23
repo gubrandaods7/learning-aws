@@ -49,7 +49,8 @@ O dado sai do Kinesis ou do MSK e cai direto na view, **sem passar pelo S3**. Du
 | Sem amarração (`WITH NO SCHEMA BINDING`) | Não | A tabela pode ser recriada, ou é externa, do Spectrum |
 | Materializada | Sim | A mesma agregação roda muitas vezes |
 | Materializada automática | Sim | Nada a fazer: o Redshift cria e apaga sozinho, conforme o uso |
-A materializada se atualiza com `REFRESH` ou `AUTO REFRESH YES`. Quando a consulta permite, só o que mudou é recalculado. O otimizador também usa a view **sem você citar o nome dela**, se a consulta puder ser respondida por ela.
+A materializada também pode ler uma **tabela externa** do Spectrum: o resumo fica no Redshift, e o S3 só é lido na atualização. É a saída quando um painel repete a mesma agregação sobre o lake.
+A materializada se atualiza com `REFRESH` ou `AUTO REFRESH YES`. Quando a consulta permite, só o que mudou é recalculado. O otimizador também usa a view **sem você citar o nome dela**, se a consulta puder ser respondida por ela e a view estiver atualizada.
 ## Filas e prioridades (WLM) {3.3.4 2.1.2}
 | | Automático | Manual |
 | Memória e número de consultas | O Redshift decide | Você fixa por fila |
@@ -58,7 +59,7 @@ A materializada se atualiza com `REFRESH` ou `AUTO REFRESH YES`. Quando a consul
 - **Short query acceleration** deixa as consultas curtas passarem na frente.
 - **Concurrency scaling** se liga por fila.
 - Quem entra em cada fila é decidido por usuário, papel ou **grupo de consulta** (`SET query_group TO 'painel'`).
-- No modo manual, há até 8 filas criadas por você.
+- No modo manual, há até 8 filas criadas por você. Mudar de fila (*hopping*) vale para `SELECT` e `CTAS`. Se nenhuma outra fila servir, a consulta é cancelada.
 - **Regras de monitoramento de consulta** (QMR) vigiam cada consulta da fila: tempo de execução, CPU, linhas lidas, dados derramados em disco. Passou do limite, a regra **registra** ou **cancela** a consulta. No WLM manual, também pode **mudar a consulta de fila**. No automático, pode mudar a prioridade. É a resposta para “cancelar sozinho a consulta que passa de uma hora”. No Serverless, o workgroup tem limites de consulta com a mesma ideia.
 ## Rodar SQL sem conexão aberta: Data API {3.1.3 1.2.8 1.3.1}
 ```python
@@ -112,6 +113,8 @@ Para pessoas, prefira login pelo **IAM Identity Center** ou credencial temporár
 ## Pegadinhas deste tema
 - **Um `COPY` com muitos arquivos** vence muitos `COPY` com um arquivo cada.
 - **Spectrum lê o S3. Consulta federada lê RDS e Aurora.** Trocar os dois é a armadilha mais comum.
+- **Bucket em outra região:** o `COPY` precisa do parâmetro `REGION`. O Spectrum, nos nós RA3, só lê bucket da mesma região do cluster. Nós RG e Serverless leem o lake de outra região desde outubro de 2026, com custo de transferência.
+- **Iceberg não é só para ler:** o Redshift também grava em tabelas Iceberg, inclusive em S3 Tables, com `INSERT`, `UPDATE`, `DELETE` e `MERGE`. Material antigo diz que ele apenas lê o lake.
 - **View materializada não é em tempo real**, a não ser na ingestão de streaming, e mesmo assim depende da atualização.
 - **`UNLOAD` para compartilhar** com outro Redshift é trabalho à toa. Use data sharing.
 - **Mascarar não é criptografar.** O dado gravado continua íntegro, e muda só o que cada papel vê.

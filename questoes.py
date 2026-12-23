@@ -25,4 +25,4 @@ def le(nome):
     return r
 def misturado(nome):
     l = le(nome); random.Random(nome).shuffle(l); return l                 # domínios misturados, como na prova
-TEMAS, SIM = le("temas.md"), [misturado("simulado-1.md"), misturado("simulado-2.md")]
+TEMAS, SIM = le("temas.md"), [misturado("simulado-1.md"), misturado("simulado-2.md"), misturado("simulado-3.md")]

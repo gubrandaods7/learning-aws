@@ -14,7 +14,7 @@ Na **Spark UI**, leia nesta ordem:
 | Broadcast hash | Copia a tabela pequena para todos | Uma tabela até 10 MB (`autoBroadcastJoinThreshold`), ou com `broadcast()` |
 | Sort merge | Embaralha e ordena as duas | Duas tabelas grandes. É o padrão |
 | Produto cartesiano | Todos com todos | Faltou a condição do `JOIN` |
-Dar broadcast em uma tabela de vários GB derruba o driver por falta de memória. O limite é a memória do executor, não a sua vontade.
+Dar broadcast em uma tabela de vários GB pode derrubar o job por falta de memória: a tabela inteira passa pelo driver e precisa caber em cada executor.
 ## repartition, coalesce e partitionBy {1.4.1 1.2.7}
 | Comando | Faz shuffle? | Use para |
 | `repartition(96)` | Sim | Aumentar ou equilibrar partições |
@@ -48,8 +48,9 @@ Uma UDF comum manda cada linha do Spark para o Python e de volta. Em ordem de pr
 | Ajuste fino do Spark | Total | Quase total | Parcial |
 | HBase, Trino, Flink juntos | Sim | Não, só Spark e Hive | Não |
 | Entrar na máquina por SSH | Sim | Não | Não |
-| Bookmarks, crawler, qualidade | Não | Não | Sim |
-| Spot e reserva | Sim | Não | Só Flex |
+| Bookmarks e crawler | Não | Não | Sim |
+| Regras de qualidade em DQDL | Sim, desde outubro de 2026 | Sim, desde outubro de 2026 | Sim, a resposta clássica da prova |
+| Capacidade mais barata | Spot e reserva | Flex, desde novembro de 2026 | Flex |
 ## Preparar o cluster {3.1.4 1.4.5 1.2.7}
 | Recurso | Faz |
 | **Ação de bootstrap** | Script que roda em cada nó **antes** das aplicações. Instalar biblioteca |
@@ -60,6 +61,9 @@ Uma UDF comum manda cada linha do Spark para o Python e de volta. Em ordem de pr
 | **EMR Studio** | Notebooks Jupyter ligados ao cluster ou ao Serverless |
 Se o cluster não sobe, olhe o log do bootstrap no S3. Se a etapa falha, olhe `stderr` em `steps/`. Se o job falha no meio, olhe os logs dos containers YARN.
 Para agregar dados do S3, escolha onde a transformação vai rodar. Um **job Glue** pode ler pelo catálogo e gravar Parquet. Uma **etapa do EMR** pode executar o script Spark com bibliotecas do cluster. Com os dados já no **Redshift**, um `INSERT ... SELECT ... GROUP BY` aproveita o próprio banco e evita uma extração.
+Dois ajustes do Spark aparecem como alternativa:
+- **Alocação dinâmica:** aumenta e diminui o número de executores conforme a carga. No EMR já vem ligada.
+- **Execução especulativa:** repete em outro lugar a tarefa que está lenta. Ajuda com **máquina** ruim, não com chave concentrada, e vem desligada no Spark.
 ## Onde os dados ficam {2.1.1 2.1.2 2.3.6}
 | | HDFS | S3 |
 | Vive além do cluster | Não | Sim |
@@ -67,9 +71,12 @@ Para agregar dados do S3, escolha onde a transformação vai rodar. Um **job Glu
 | Velocidade | Maior, perto do processador | Menor, e suficiente na maioria |
 | Use para | Dados intermediários de um job com muitas passadas | Entrada, saída e tudo o que importa |
 As versões novas do EMR e do Glue usam o conector **S3A** no lugar do **EMRFS**. O nome EMRFS ainda aparece na prova, com a ideia de “S3 como sistema de arquivos do cluster”.
+
+Desde maio de 2026 existe a linha **EMR 8.x**, com o Spark 4. Ela é só para Spark: HBase, Trino, Presto e Flink seguem na linha 7.x.
 ## Segurança no EMR {4.3.2 4.3.4 4.1.2 4.4.5}
 - **Configuração de segurança:** um objeto reaproveitável que liga criptografia no S3, no disco local e em trânsito.
 - **Papéis:** o do serviço, o das instâncias e, com **papel por etapa**, um para cada trabalho.
+- **Kerberos:** autentica usuários e serviços do cluster entre si, por tíquetes. É ligado na configuração de segurança.
 - **Rede:** sub-rede privada, com endpoints para S3 e DynamoDB. O EMR bloqueia por padrão cluster com porta aberta ao mundo.
 - **Logs:** mande para o S3 ao criar o cluster. Depois que ele termina, o que não foi para o S3 se perdeu.
 - **Volume grande de log** de aplicações: guarde no S3 e processe com Spark no EMR. É o que o guia chama de “grandes volumes de dados de log”.

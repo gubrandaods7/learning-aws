@@ -19,12 +19,13 @@ Um **índice esparso** é um truque barato: só entra no GSI o item que tem o at
 | Teto | Sem limite por chave | 10 GB por valor de chave, somando tabela e índices |
 **Projeção** é o que o índice carrega junto: só as chaves, alguns atributos ou tudo. Projetar tudo evita voltar à tabela, mas cada gravação custa de novo no índice.
 O efeito mais cobrado: se o GSI não tem capacidade para acompanhar, a **tabela** passa a recusar gravações. O erro aparece na tabela, e a causa está no índice.
+Desde novembro de 2025, a chave de um GSI pode juntar até **quatro atributos** na partição e quatro na ordenação. Antes, era preciso gravar um campo colado, como `BR#SP#Santos`. Na ordenação, a consulta filtra da esquerda para a direita: país, depois estado, depois cidade.
 # Capacidade
 ## Sob demanda ou provisionado {3.2.5 2.1.1}
 | | Sob demanda | Provisionado |
 | Paga por | Requisição | Capacidade reservada por hora |
 | Combina com | Tráfego novo, irregular ou com picos | Tráfego estável e previsível |
-| Reduz mais o custo | Limite máximo, para evitar susto | Auto scaling e capacidade reservada de 1 ou 3 anos |
+| Reduz mais o custo | Limite máximo, para evitar susto | Auto scaling e capacidade reservada de 1 ano, ou de 3 anos em algumas regiões |
 | Risco | Pico maior que o dobro do anterior, em menos de 30 minutos, pode ter throttling | O auto scaling leva minutos para reagir |
 De provisionado para sob demanda, a troca é permitida **até 4 vezes em 24 horas**. No sentido contrário, a qualquer momento.
 Para um lançamento com hora marcada, aumente antes o **warm throughput**, que prepara as partições da tabela para o volume esperado.
@@ -40,6 +41,7 @@ conta([("Gravação na tabela", "2,5 KB → 3 blocos × 200", "600 WCU"), ("Grav
 | Throttling na gravação, e o GSI no limite | Índice sem capacidade | Aumentar o GSI ou trocar a chave dele |
 | Só em picos de poucos minutos | Auto scaling atrasado | Sob demanda, ou mínimo mais alto |
 | Um `Scan` noturno derruba a aplicação | Leitura competindo | Exportar para o S3 |
+Se quem derruba a aplicação é um job do **Glue** que grava na mesma tabela, baixe a opção `dynamodb.throughput.write.percent`. O padrão é `0.5`, metade da capacidade de escrita. O job demora mais e deixa capacidade para a aplicação.
 O **CloudWatch Contributor Insights** para DynamoDB mostra quais chaves recebem mais acesso. É a resposta para “descobrir qual chave está quente”.
 # Operar
 ## Limites das operações {3.1.3 1.1.9}
@@ -67,14 +69,14 @@ fluxo({"t": (0, 0, "chave", "Item vence", "TTL apaga", "store"), "s": (1, 0, "on
 Nos dois casos, o consumidor Lambda pode receber um registro mais de uma vez. Use uma chave de evento para evitar repetir o efeito no destino.
 ## Levar para análise {2.1.4 2.1.5}
 | Caminho | Atraso | Pesa na tabela? | Detalhe |
-| Exportar para o S3 | Minutos a horas | Não | Exige PITR ligado. Completa ou só o que mudou |
-| Zero-ETL para o Redshift | Minutos | Não | Cópia mantida pelo serviço |
+| Exportar para o S3 | Minutos a horas | Não | Exige PITR ligado. Completa ou só o que mudou. Desde outubro de 2026, aceita filtro |
+| Zero-ETL para o Redshift | De 15 a 30 minutos | Não | Exige PITR ligado. Cópia mantida pelo serviço |
 | Glue com o conector | Job agendado | Sim | Limite o consumo da capacidade, ou leia de uma exportação |
 | Athena com consulta federada | Na hora | Sim | Para consulta pontual |
-**Importar do S3** faz o inverso, em CSV, DynamoDB JSON ou Ion, e sempre para uma **tabela nova**.
+**Importar do S3** faz o inverso, em CSV, DynamoDB JSON ou Ion, e sempre para uma **tabela nova**. Para gravar em uma tabela que já existe, há a inclusão em massa (*bulk put items*), lançada em novembro de 2026.
 ## Proteger {2.3.6 4.2.5 4.3.2}
 - **PITR:** volta a qualquer segundo dos últimos 35 dias, no máximo. Restaura em uma tabela nova.
-- **Tabelas globais:** réplicas em várias regiões, e todas aceitam leitura e gravação. No modo padrão, a replicação é assíncrona, em geral em cerca de um segundo, e no conflito vale a gravação mais recente. É a resposta para “continuar se a região cair” e “baixa latência em outro continente”. Do ponto de vista da soberania, é dado saindo da região.
+- **Tabelas globais:** réplicas em várias regiões, e todas aceitam leitura e gravação. No modo padrão, a replicação é assíncrona, em geral em cerca de um segundo, e no conflito vale a gravação mais recente. O modo de consistência forte (MRSC) usa três regiões, dá leitura forte em qualquer uma e RPO zero, com gravação mais lenta. Tabela global é a resposta para “continuar se a região cair” e “baixa latência em outro continente”. Do ponto de vista da soberania, é dado saindo da região.
 - **Backup sob demanda** e **AWS Backup:** guardam por anos e copiam para outra conta ou região.
 - **Criptografia:** sempre ligada. Você escolhe a chave: da AWS, do KMS gerenciada pela AWS ou sua.
 - **Rede:** endpoint de VPC do tipo **gateway**, sem custo, como o do S3.

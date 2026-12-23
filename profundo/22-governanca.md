@@ -1,7 +1,7 @@
 # SageMaker Unified Studio
 ## Como as peças se encaixam {4.1.7 4.5.6 2.2.6}
 ```desenho
-fluxo({"d": (0, 0, "globo", "Domínio", "a empresa", "gov"), "u": (1, 0, "pasta", "Unidade de domínio", "Crédito", "gov"), "p": (2, 0, "user", "Projeto", "Risco PJ", "gov"), "f": (3, 0, "eng", "Ferramentas", "SQL, notebook, ETL", "proc"), "c": (2, 1, "livro", "Catálogo", "ativos publicados", "store"), "m": (3, 1, "tag", "Perfil do projeto", "o que já vem pronto", "n")}, ["d>u", "u>p", "p>f", "p>c|publica e assina", "m>f"], "O acesso a dados é dado ao projeto, não à pessoa. Quem entra no projeto herda, e quem sai perde.", gy=46)
+fluxo({"d": (0, 0, "globo", "Domínio", "a empresa", "gov"), "u": (1, 0, "pasta", "Unidade de domínio", "Crédito", "gov"), "p": (2, 0, "user", "Projeto", "Risco PJ", "gov"), "f": (3, 0, "eng", "Ferramentas", "SQL, notebook, ETL", "proc"), "c": (2, 1, "livro", "Catálogo", "ativos publicados", "store"), "m": (3, 1, "tag", "Perfil do projeto", "o que já vem pronto", "n")}, ["d>u", "u>p", "p>f", "p>c|publica e assina", "m>f"], "Em geral, o acesso a dados é dado ao projeto: quem entra herda, e quem sai perde.", gy=46)
 ```
 | Peça | Detalhe que cai |
 | Login | Pelo IAM Identity Center, SAML ou identidade do IAM |
@@ -21,6 +21,8 @@ A **fonte de dados** do projeto importa tabelas do Glue e do Redshift por agenda
 2. O projeto consumidor encontra o ativo e solicita uma **assinatura**, informando o uso pretendido.
 3. O responsável avalia o pedido. Para ativos com concessão gerenciada, a plataforma provisiona o acesso. Nas demais fontes, confirme a concessão com o responsável pelo sistema.
 4. Ao revogar, confira a remoção da permissão na origem e repita a consulta como consumidor. Outra concessão independente pode manter o acesso.
+
+Desde novembro de 2026, a assinatura também pode ser **por pessoa ou grupo** do IAM Identity Center, para tabelas do Glue e dados no S3. Na prova, conte com o acesso dado ao projeto.
 ## Catálogo técnico e de negócio, lado a lado {2.2.2 2.2.6 2.2.1}
 | | Glue Data Catalog | SageMaker Catalog |
 | Pergunta | Como leio esta tabela? | O que existe, posso confiar, como peço? |
@@ -28,6 +30,7 @@ A **fonte de dados** do projeto importa tabelas do Glue e do Redshift por agenda
 | Guarda | Schema, local, partições | Descrição, dono, glossário, qualidade, linhagem |
 | Permissão | Lake Formation | Assinatura com aprovação |
 | Um substitui o outro? | Não. O segundo se apoia no primeiro | Não |
+Desde 29/11/2026, o Glue Data Catalog também guarda glossário e outros dados de negócio, e registra linhagem de jobs do SageMaker AI e de versões compatíveis do EMR e do Glue. Na prova, catálogo de negócio com pedido de acesso e aprovação continua sendo o **SageMaker Catalog**.
 # Linhagem
 ## Duas linhagens, dois usos {2.4.4}
 | | SageMaker Catalog | SageMaker ML Lineage Tracking |
@@ -41,7 +44,7 @@ Soberania tem três camadas, e a questão costuma testar a que falta:
 | Camada | Controle |
 | **Impedir** | SCP para limitar regiões e operações, mais controles de destino em cada serviço |
 | **Detectar** | Regra do Config: bucket com replicação para fora, snapshot copiado |
-| **Comprovar** | CloudTrail, relatório do Audit Manager, documentos no AWS Artifact |
+| **Comprovar** | CloudTrail, pacotes de conformidade do Config, documentos no AWS Artifact. O Audit Manager não aceita clientes novos desde 2026 |
 `aws:RequestedRegion` avalia a região da **chamada**. Uma chamada à API `PutBucketReplication` feita na região permitida ainda pode configurar uma réplica fora dela. Restrinja a permissão `s3:PutReplicationConfiguration`, revise regras existentes e valide os destinos de backups. Teste tanto uma operação local permitida quanto uma cópia para fora.
 Por onde o dado escapa sem ninguém perceber:
 - Replicação do S3 e tabelas globais do DynamoDB.
@@ -73,7 +76,7 @@ Um quadro de governança responde a seis perguntas: quem é o dono, o que signif
 | Dois Redshift | Data sharing | Não |
 | Contas, sobre o lake | Lake Formation entre contas | Não |
 | Áreas da empresa, com pedido e aprovação | SageMaker Catalog | Não |
-| Empresas, com contrato e cobrança | Data Exchange | Depende: arquivo, API ou data share |
+| Empresas, com contrato e cobrança | Data Exchange, em encerramento até 28/02/2028 | Depende: arquivo, API ou data share |
 | Empresas que não podem mostrar os dados uma à outra | Clean Rooms | Não |
 | Arquivo avulso, por algumas horas | URL pré-assinada | Sim |
 # Na hora da prova

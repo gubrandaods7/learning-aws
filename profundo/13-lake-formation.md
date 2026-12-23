@@ -13,13 +13,14 @@ Se outras equipes já leem essas tabelas só com IAM e não podem parar, registr
 | Motor | Tabela e coluna | Linha e célula |
 | Athena | Sim | Sim |
 | Redshift Spectrum | Sim | Sim |
-| Glue ETL | Sim | Sim, nas versões 5.0 em diante |
+| Glue ETL | Tabela, sim. Coluna, só do Glue 5.0 em diante | Só do Glue 5.0 em diante |
 | EMR com Spark | Sim | Sim, com o recurso ligado no cluster ou no Serverless |
 | Amazon Quick | Sim, pelo Athena | Sim, pelo Athena |
 | Acesso direto ao S3 pelo SDK | **Não** | **Não** |
-A última linha explica por que `s3:GetObject` solto na política do analista desmonta o controle.
+A última linha explica por que `s3:GetObject` solto na política do analista desmonta o controle. Desde junho de 2026, o Lake Formation também pode entregar credenciais temporárias para ler os arquivos de uma tabela, com base na permissão dela, mas só a quem tem acesso à tabela inteira, sem filtro de linha ou coluna.
 Confira também a **saída**. Uma consulta do Athena pode gravar o resultado no S3 com as colunas que o autor podia ler. O Lake Formation não reaplica o filtro nesse arquivo. Separe workgroups e prefixos de resultados por perfil e restrinja o acesso no IAM, S3 e KMS.
 Para programas que só sabem ler S3 direto, existe o **S3 Access Grants**: liga pessoas e grupos do diretório da empresa a prefixos, com credencial temporária.
+Para trazer dados de um banco ou de logs, o Lake Formation tem **blueprints**: modelos prontos que montam um fluxo do Glue, com carga completa ou incremental.
 # Conceder
 ## Desenhar as etiquetas {4.2.5 4.5.7}
 Poucas chaves, com valores que o negócio entende:

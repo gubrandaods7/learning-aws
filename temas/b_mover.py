@@ -92,7 +92,7 @@ tema("kinesis", "Kinesis e Firehose", "Os dois lidam com eventos em fluxo. O Dat
   ("Modo comum", "bad", barras([("Lambda", .67, "0,67 MB/s", "move"), ("Flink", .67, "0,67 MB/s", "move"), ("Outro", .67, "0,67 MB/s", "move")], maxv=2)),
   ("Enhanced fan-out", "store", barras([("Lambda", 2, "2 MB/s", "store"), ("Flink", 2, "2 MB/s", "store"), ("Outro", 2, "2 MB/s", "store")], maxv=2)), cap="Com ele, a leitura deixa de mandar na conta acima e bastam 15 shards.")),
 ("Firehose: junta, converte e entrega", "", fluxo({"e": (0, 0, "onda", "Eventos", "JSON", "n"), "b": (1, 0, "rel", "Buffer", "por tamanho ou tempo", "move"), "c": (2, 0, "troca", "Converte", "para Parquet", "proc"), "s": (3, 0, "balde", "S3", "pronto para o Athena", "store")}, ["e>b", "b>c", "c>s"], "Entrega quando enche ou quando o tempo acaba, o que vier primeiro. Não guarda histórico, então não dá para reler.")),
-("Qual dos quatro?", "", escolha([("Reprocessar ontem, vários consumidores", "Kinesis Data Streams", "move"), ("Só entregar no S3, sem operar nada", "Firehose", "move"), ("Fila de tarefas, cada uma feita uma vez", "SQS", "move"), ("A empresa já usa Kafka", "MSK", "move")])),
+("Qual dos quatro?", "", escolha([("Reprocessar ontem, vários consumidores", "Kinesis Data Streams", "move"), ("Só entregar no S3, sem operar nada", "Firehose", "move"), ("Fila de tarefas, cada uma para um só trabalhador", "SQS", "move"), ("A empresa já usa Kafka", "MSK", "move")])),
 kw="shard fan-out replay firehose sqs msk iterator age parquet buffer streaming")
 # ---------------------------------------------------------------- 16
 _ev = [16, 34, 68, 78, 90, 138, 232, 242, 300]

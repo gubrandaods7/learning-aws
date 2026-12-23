@@ -9,13 +9,13 @@ fluxo({"c": (0, 0, "app", "Cliente", "app ou parceiro", "n"), "g": (1, 0, "nuvem
 | Arquivo grande | URL pré-assinada do S3 |
 | Vender ou assinar dados entre empresas | Data Exchange |
 | Equipe interna com SQL | Nem crie API: dê acesso pelo Athena |
-A AWS pode ligar o API Gateway **direto** ao DynamoDB, ao Step Functions ou ao SQS, sem Lambda, quando não há lógica no meio.
+A AWS pode ligar o API Gateway **direto** ao DynamoDB, ao Step Functions, ao SQS ou ao Kinesis, sem Lambda, quando não há lógica no meio. É a porta de entrada comum para receber eventos de fora: API Gateway, Kinesis, Firehose e S3.
 ## REST ou HTTP API {1.2.8 4.1.4}
 | | HTTP API | REST API |
 | Preço | Menor | Maior |
 | Cache, plano de uso, chave de API, validação | Não | Sim |
 | API privada, só na VPC | Não | Sim |
-| Autenticação | JWT, IAM, Lambda | IAM, Cognito, Lambda |
+| Autenticação | JWT, IAM, Lambda | IAM, Cognito, Lambda e, desde novembro de 2026, JWT |
 As cotas de requisições variam por região. Ao exceder a taxa, o cliente pode receber **429**. Um **plano de uso** da REST API permite definir cotas por chave, aplicadas em melhor esforço. Para autenticar, use o mecanismo de autorização da API.
 ## Consumir uma API sem perder página {1.1.4 1.1.9 3.1.5}
 | Paginação | Como | Risco |

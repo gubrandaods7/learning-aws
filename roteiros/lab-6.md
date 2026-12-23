@@ -11,7 +11,7 @@ Dois papéis que consultam a mesma tabela e veem coisas diferentes: um não vê 
 3. Em `loja.bronze_clientes`, abra as permissões e **revogue** a de `IAMAllowedPrincipals`.
 Consulte a tabela no Athena com o seu usuário. Como administrador, você concede acesso, mas precisa conceder **a si mesmo** para ler.
 ## 2. Dois papéis {4.1.2 4.2.6}
-Como administrador, crie no Athena dois workgroups, `analista` e `gerente-sp`. Em cada um, imponha as configurações do grupo, com SSE-KMS e saída em `s3://loja-lake-SUA_CONTA/athena/PERFIL/`. Troque `PERFIL` pelo nome do grupo. Os filtros do Lake Formation protegem a tabela. Quem lê o arquivo de resultado no S3 vê o que o autor da consulta viu.
+Como administrador, crie no Athena dois workgroups, `analista` e `gerente-sp`, com o motor **Athena engine version 3**. Em cada um, imponha as configurações do grupo, com SSE-KMS e saída em `s3://loja-lake-SUA_CONTA/athena/PERFIL/`. Troque `PERFIL` pelo nome do grupo. Os filtros do Lake Formation protegem a tabela. Quem lê o arquivo de resultado no S3 vê o que o autor da consulta viu.
 Crie um papel por grupo, com o mesmo nome. Autorize sua identidade de laboratório a assumi-los. Em cada cópia da política, substitua `PERFIL`, `SUA_CONTA` e `SUA_CHAVE`. Use o ID da chave do Lab 1. Execute as consultas com a CLI do Athena e `--work-group` do respectivo papel.
 ```json
 {"Version": "2012-10-17", "Statement": [

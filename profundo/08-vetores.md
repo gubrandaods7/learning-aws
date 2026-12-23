@@ -1,13 +1,14 @@
 # Do documento à resposta
 ## Uma base de conhecimento por dentro {2.4.6 1.2.10}
 ```desenho
-fluxo({"d": (0, 0, "arq", "Documentos", "S3, Confluence, web", "store"), "c": (1, 0, "caixa", "Pedaços", "300 tokens, com sobra", "proc"), "e": (2, 0, "ia", "Embedding", "texto vira números", "proc"), "v": (3, 0, "db", "Índice", "HNSW", "store"), "p": (1, 1, "user", "Pergunta", "do usuário", "n"), "q": (2, 1, "ia", "Embedding", "o mesmo modelo", "proc"), "m": (4, .5, "ia", "Modelo", "responde com as fontes", "proc")}, ["d>c", "c>e", "e>v", "p>q", "q>v", "v>m|5 melhores"], "Em cima, a preparação, que roda quando um documento muda. Embaixo, a pergunta, que roda a cada uso. As duas usam o mesmo modelo de embedding.")
+fluxo({"d": (0, 0, "arq", "Documentos", "S3 e outras fontes", "store"), "c": (1, 0, "caixa", "Pedaços", "300 tokens, com sobra", "proc"), "e": (2, 0, "ia", "Embedding", "texto vira números", "proc"), "v": (3, 0, "db", "Índice", "HNSW", "store"), "p": (1, 1, "user", "Pergunta", "do usuário", "n"), "q": (2, 1, "ia", "Embedding", "o mesmo modelo", "proc"), "m": (4, .5, "ia", "Modelo", "responde com as fontes", "proc")}, ["d>c", "c>e", "e>v", "p>q", "q>v", "v>m|5 melhores"], "Em cima, a preparação, que roda quando um documento muda. Embaixo, a pergunta, que roda a cada uso. As duas usam o mesmo modelo de embedding.")
 ```
 O nome disso é **RAG**: buscar primeiro, gerar depois. O modelo responde com base nos trechos encontrados, e não só no que aprendeu no treino. Na base de conhecimento do Bedrock, duas chamadas cobrem o uso:
 | API | Devolve |
 | `Retrieve` | Só os trechos, com a nota de semelhança e a origem |
 | `RetrieveAndGenerate` | A resposta pronta, com as citações |
 Quando um documento muda no S3, é preciso **sincronizar** a fonte. O trabalho de ingestão processa só o que é novo, mudou ou foi apagado.
+Para buscar só em parte dos documentos, como os de um ano ou de uma área, use **metadados**: um arquivo `contrato.pdf.metadata.json` ao lado do original, e um filtro na consulta.
 ## RAG, ajuste fino ou prompt? {1.2.10}
 | Necessidade | Caminho |
 | Responder com documentos que mudam toda semana | RAG |
@@ -61,7 +62,7 @@ O guia da prova cita dois pelo nome: **HNSW no Aurora PostgreSQL** e **MemoryDB*
 ## Lote ou uma chamada por registro {1.2.10 1.2.4}
 | | Sob demanda | Inferência em lote |
 | Entrada | Uma chamada por texto | Arquivo JSONL no S3 |
-| Prazo | Segundos | Até 24 horas, em geral |
+| Prazo | Segundos | Horas. O job tem prazo de 24 a 168 horas, e o padrão é 24 |
 | Preço | Cheio | Cerca da metade, nos modelos que aceitam |
 | Risco | Limite de chamadas por minuto | Não serve para resposta imediata |
 ```python
@@ -84,12 +85,12 @@ Dá para usar modelos sem sair do banco. No Redshift, `CREATE EXTERNAL MODEL` cr
 | Textract | Extrai texto, tabelas e formulários de PDF e imagem | Resumir ou interpretar |
 | Comprehend | Sentimento, entidades e dados pessoais em texto | Responder perguntas |
 | Transcribe | Áudio para texto | Analisar o conteúdo |
-| Kendra | Busca pronta em documentos da empresa | Gerar dados estruturados |
-| Amazon Q | Ajuda a escrever SQL, código e a entender a conta | Ser etapa de um ETL |
+| Kendra | Busca pronta em documentos da empresa. Sem clientes novos desde 30/07/2026 | Gerar dados estruturados |
+| Amazon Q | Ajuda a escrever SQL, código e a entender a conta. O Q Business não aceita clientes novos, e os plugins de IDE do Q Developer acabam em 30/04/2027. No console, o Q Developer virou o assistente da AWS | Ser etapa de um ETL |
 # Na hora da prova
 ## Pegadinhas deste tema
 - **Trocar o modelo de embedding** obriga a refazer todos os vetores.
 - **Busca vetorial sempre devolve algo**, mesmo sem relação com a pergunta. Defina uma nota mínima.
-- **DynamoDB não é banco de vetores.** Ligue-o ao OpenSearch por zero-ETL se precisar.
+- **DynamoDB e vetores:** a busca vetorial nativa chegou em agosto de 2026. Questões mais antigas tratam o DynamoDB como banco sem vetores, ligado ao OpenSearch por zero-ETL. O guia cita Aurora PostgreSQL e MemoryDB.
 - **Permissão:** o modelo não sabe quem pergunta. Filtre por metadado antes de buscar.
 - **A prova não cobra treinar modelo.** Cobra escolher o índice, o banco e onde o modelo entra no pipeline.

@@ -5,7 +5,7 @@
 | Paga | Por hora de nó, usando ou não | Por segundo de uso, com mínimo de 60 segundos |
 | Economiza com | Nós reservados de 1 ou 3 anos, e pausar o cluster | Ficar parado sem custo de computação |
 | Combina com | Uso constante, dia inteiro | Uso irregular, testes, equipes novas |
-| Controle | WLM, resize, versão | Limites de uso e prioridade por fila |
+| Controle | WLM com prioridade por fila, resize, versão | Limites de uso e filas com regras de monitoramento, sem prioridade |
 | Organização | Cluster | **Namespace** guarda os dados; **workgroup** é a computação |
 Compare as horas **ligadas** com as horas **de uso**. A US$ 2/h, um cluster sempre ligado custa US$ 48/dia de computação. A US$ 3/h, 10 horas de uso serverless custam US$ 30. Se o cluster puder ser pausado nas outras 14 horas, cai para US$ 20. São preços de exemplo. Considere também armazenamento, cobrança mínima e tempo de retomada.
 Para não levar susto no Serverless, defina o **máximo de RPUs** e um limite de RPU-hora por dia, semana ou mês, com ação de avisar ou bloquear.
@@ -17,8 +17,8 @@ Para não levar susto no Serverless, defina o **máximo de RPUs** e um limite de
 Em RG e RA3, o dado quente fica no SSD do nó e o resto vai para o S3 sozinho. “Os dados crescem, mas a computação sobra” é o sinal para eles: antes, aumentar o espaço obrigava a comprar processador.
 ## Mudar de tamanho {2.1.2 3.1.4}
 | Recurso | Para | Como é |
-| **Elastic resize** | Mudar o número de nós | Minutos. A preferida |
-| **Classic resize** | Mudar o tipo quando o elastic não permite | Pode levar horas, com o cluster só em leitura |
+| **Elastic resize** | Mudar o número de nós, o tipo ou os dois | Cerca de 10 minutos, em média. A preferida |
+| **Classic resize** | Mudar o tipo quando o elastic não permite | Reinicia o cluster e move os dados em segundo plano, o que pode levar horas. Leitura e gravação continuam, mais lentas. Material antigo diz que ele fica só em leitura |
 | **Concurrency scaling** | Pico de usuários ao mesmo tempo | Clusters extras entram e saem sozinhos. Acumula créditos gratuitos por dia de uso |
 | **Pausar e retomar** | Cluster de desenvolvimento à noite | Só o armazenamento é cobrado |
 O concurrency scaling também atende gravação, como `COPY`, `INSERT`, `UPDATE` e `DELETE`, em nós RG e RA3. Ele **não** atende tabela com sort key intercalada, tabela temporária nem gravação em tabela com `DISTSTYLE ALL`.
@@ -69,7 +69,7 @@ Use `SUPER` quando o JSON muda de formato com frequência. Se os campos são sem
 | `Nested Loop` no plano | `JOIN` sem condição | Corrigir a consulta |
 | Passo marcado como gravado em disco | Faltou memória | Menos colunas, mais memória na fila, estatística atualizada |
 | Leu 2 bilhões de linhas para devolver 10 | Sort key não ajuda | Ordenar pela coluna do filtro, rodar `VACUUM` |
-| Espera longa antes de começar | Fila cheia | Concurrency scaling, prioridade, short query acceleration |
+| Espera longa antes de começar | Fila cheia | No provisionado: concurrency scaling, prioridade, short query acceleration |
 | Primeira execução lenta, as outras rápidas | Compilação da consulta | Normal. Não é problema de modelagem |
 Onde olhar:
 | Visão do sistema | Responde |
@@ -79,18 +79,20 @@ Onde olhar:
 | `SVV_TABLE_INFO` | Skew, desordem, tamanho |
 | `STL_ALERT_EVENT_LOG` | Alertas do otimizador, com sugestão. Só no provisionado |
 As visões `SYS_` funcionam no provisionado e no Serverless. As `STL_` são do provisionado.
+O **Redshift Advisor** olha o uso do cluster e sugere mudanças, em ordem de impacto. O **Query Editor v2** é o editor SQL no navegador, sem instalar nada.
 ## Backup e desastre {2.3.6}
 | Recurso | Detalhe |
 | Snapshot automático | Retenção de 1 a 35 dias. Some com o cluster |
 | Snapshot manual | Fica até você apagar |
 | Cópia para outra região | Configurável, com chave KMS própria no destino |
 | Multi-AZ | Duas zonas ativas ao mesmo tempo, em um só endereço |
-| Ponto de recuperação no Serverless | A cada 30 minutos, guardado por 24 horas |
+| Ponto de recuperação no Serverless | A cada 30 minutos ou a cada 5 GB alterados por nó, o que vier primeiro. Guardado por 24 horas |
 É possível restaurar **uma tabela só** a partir de um snapshot, sem mexer no resto.
 # Na hora da prova
 ## Pegadinhas deste tema
 - **“Adicionar nós”** raramente é a primeira resposta para uma consulta lenta. Antes vêm chave, ordem e estatística.
 - **`DISTSTYLE ALL` em tabela fato** multiplica o espaço pelo número de nós. Alternativa errada clássica.
+- **`DISTSTYLE ALL` em dimensão pequena** é a resposta comum da prova, se a tabela muda pouco. Na prática, a AWS diz que o ganho em tabela pequena é modesto, porque redistribuí-la custa pouco, e o `AUTO` já começa com `ALL` nela.
 - **Sort key intercalada** parece elegante e quase nunca é a certa.
 - **Redshift não é OLTP.** “Muitos `UPDATE` de uma linha por segundo” aponta para Aurora ou DynamoDB.
 - **“Separar custo de armazenamento e computação”** é RG, RA3 ou Serverless.

@@ -27,7 +27,7 @@
   "Ingestão",
   "Só entregar o fluxo no S3 ou Redshift, com pouca operação",
   "Amazon Data Firehose",
-  "Data Streams exigiria um consumidor próprio"
+  "Data Streams pede consumidor próprio. No modo sob demanda, entrega sozinho, mas só no S3"
  ],
  [
   "Ingestão",
@@ -429,7 +429,7 @@
   "Rede",
   "Sair sempre com o mesmo IP",
   "NAT gateway com Elastic IP",
-  "Lambda não recebe IP fixo"
+  "A função Lambda comum não recebe IP fixo"
  ],
  [
   "Auditoria",

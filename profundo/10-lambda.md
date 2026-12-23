@@ -58,6 +58,7 @@ Uma **versão** é uma foto imutável. Um **alias** aponta para uma versão e po
 | Preciso guardar | Use |
 | Arquivo temporário desta execução | `/tmp`, até 10 GB |
 | Arquivo compartilhado entre execuções, com leitura de pedaços | EFS |
+| O mesmo, com o arquivo já em um bucket | S3 Files, desde abril de 2026. A função monta EFS ou S3 Files, não os dois |
 | Objeto grande, lido inteiro | S3 |
 | Estado pequeno por chave | DynamoDB |
 # Containers e lote
@@ -73,7 +74,7 @@ Três peças: a **definição do job** (imagem, CPU, memória), a **fila** (com 
 No ECS, separe dois papéis: o **papel de execução** baixa a imagem e escreve o log, e o **papel da tarefa** é o que o seu código usa para acessar S3 e DynamoDB.
 # Na hora da prova
 ## Pegadinhas deste tema
-- **Tempo máximo:** hoje são 30 minutos, mas muita questão foi escrita com 15. Se a tarefa leva horas, o limite não muda a resposta: não é Lambda.
+- **Tempo máximo:** hoje são 30 minutos, mas muita questão foi escrita com 15. Se a tarefa leva horas, o limite não muda a resposta: não é Lambda. Há duas exceções novas, pouco prováveis na prova: as **funções duráveis**, que pausam e retomam um fluxo por até um ano, e as **Managed Instances**, com até 90 minutos em chamadas assíncronas ou por fila e stream.
 - **Concorrência reservada também limita.** Reservar 10 para proteger o banco faz a 11ª chamada esperar ou falhar.
 - **Partida fria não se resolve com mais concorrência reservada.** É a provisionada, ou o SnapStart.
 - **Recursão:** gravar no mesmo bucket e prefixo que dispara a função.

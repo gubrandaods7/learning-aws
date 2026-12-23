@@ -337,7 +337,7 @@ a.t:hover{text-decoration:underline solid 1px;color:var(--ink)}
 .feitobt.cheio{background:var(--marca);border-color:var(--marca);color:var(--sobre)}
 .qr{margin-top:14px;font-size:15.500px;color:var(--ink2)}
 .qr b{color:var(--ink)}
-.sims{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:14px;margin-top:34px}
+.sims{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:14px;margin-top:34px}
 .sim{background:var(--painel);border-radius:18px;padding:24px 26px;text-decoration:none;display:flex;flex-direction:column;gap:6px}
 .sim:hover{background:light-dark(#ececee,#202226)}
 .sim>b{font-size:21px}

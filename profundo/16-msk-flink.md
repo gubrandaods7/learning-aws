@@ -68,6 +68,7 @@ Sem janela, juntar dois streams faz o estado crescer para sempre.
 | Cold | S3, desligada | Raramente; ligue quando precisar |
 Uma política de **gestão de estado de índice** move e apaga sozinha: 7 dias quente, 30 em UltraWarm, 365 em cold, e fim. O **OpenSearch Ingestion** recebe, limpa e grava logs sem você manter Logstash.
 Cluster em vermelho quer dizer shard **primário** sem lugar, com dado indisponível. Amarelo é réplica sem lugar: funciona, mas sem proteção.
+Dois cuidados de produção: use **3 nós mestres dedicados**, nunca um número par, para o cluster sempre conseguir eleger um líder. E vigie `JVMMemoryPressure`: acima de 92% por 30 minutos, o serviço bloqueia gravações. Uma das causas é shard demais; mire de 10 a 30 GiB por shard para busca e de 30 a 50 GiB para logs.
 ## Escolher onde analisar logs {3.3.8 4.4.4 3.2.1}
 | Pergunta | Ferramenta |
 | Buscar um erro nas últimas horas | CloudWatch Logs Insights |

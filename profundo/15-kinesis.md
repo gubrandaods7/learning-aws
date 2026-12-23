@@ -12,7 +12,7 @@ No modo sob demanda, um salto de mais que o dobro do pico anterior em poucos min
 | `TRIM_HORIZON` | O registro mais antigo guardado | Reprocessar tudo |
 | `AT_TIMESTAMP` | Um horário | Refazer a partir do erro das 14h |
 | `AFTER_SEQUENCE_NUMBER` | Depois de um registro | Continuar de onde parou |
-O **replay** só existe dentro da retenção. Com 24 horas, um erro de sexta descoberto na segunda já não tem conserto. Aumentar para 7 dias custa pouco perto disso. Para replay de meses, grave também no S3 pelo Firehose.
+O **replay** só existe dentro da retenção. Com 24 horas, um erro de sexta descoberto na segunda já não tem conserto. Aumentar para 7 dias custa pouco perto disso. Para replay de meses, grave também no S3 pelo Firehose. Um stream sob demanda também pode entregar direto no S3, no formato original, ou em tabelas Iceberg do S3 Tables, sem Firehose e com atraso de 5 a 15 minutos. Para **converter para Parquet no S3 comum, transformar com Lambda ou entregar no Redshift**, a resposta continua sendo o Firehose.
 ## Fan-in e fan-out {1.1.10}
 ```desenho
 fluxo({"a": (0, 0, "app", "Site", "", "n"), "b": (0, 1, "app", "Aplicativo", "", "n"), "c": (0, 2, "srv", "Loja física", "", "n"), "k": (1, 1, "onda", "Data Streams", "um stream", "move"), "f": (2, 0, "onda", "Firehose", "grava no lake", "move"), "l": (2, 1, "raio", "Lambda", "alerta de fraude", "proc"), "r": (2, 2, "srv", "Redshift", "painel ao vivo", "store")}, ["a>k", "b>k", "c>k", "k>f", "k>l", "k>r"], "Fan-in é muita origem entrando em um lugar. Fan-out é um evento servindo a muitos consumidores.")
@@ -55,6 +55,7 @@ conta([("Chegam", "2 MB por segundo", "120 MB por minuto"), ("Buffer de 5 MB ou 
 - Criptografia no servidor com **KMS**, ligada por stream. Quem grava precisa de `kms:GenerateDataKey`, e quem lê, de `kms:Decrypt`.
 - **Endpoint de VPC** de interface, para não passar pela internet.
 - **Política de recurso** no stream permite que outra conta grave ou leia, sem assumir papel.
+- **Firehose para o Redshift em VPC:** o cluster precisa ter endereço público, e o security group deve liberar só a faixa de IPs do Firehose naquela região.
 ## Quando não é Kinesis {1.1.1 2.1.1}
 | Pista | Serviço |
 | Tarefas que um só trabalhador processa e somem | SQS |
@@ -66,7 +67,8 @@ conta([("Chegam", "2 MB por segundo", "120 MB por minuto"), ("Buffer de 5 MB ou 
 # Na hora da prova
 ## Pegadinhas deste tema
 - **Firehose não é fonte para consumidores.** Entrega em um destino e esquece.
-- **Aumentar shards não conserta chave ruim.** Se tudo tem a mesma chave, um shard recebe tudo.
+- **Aumentar shards não conserta chave ruim.** Se tudo tem a mesma chave, um shard recebe tudo. Quando a ordem não importa, um stream sob demanda pode distribuir os registros sozinho, sem você informar a chave.
 - **“Vários consumidores com vazão dedicada”** é enhanced fan-out, não mais shards.
-- **Limite de 1 MB/s e 1.000 registros/s** vale o que estourar primeiro. Evento minúsculo estoura pela quantidade: junte vários com a KPL.
+- **Limite de 1 MB/s e 1.000 registros/s** vale o que estourar primeiro. Evento minúsculo estoura pela quantidade: junte vários com a KPL. Em troca, a KPL segura o registro por um instante (`RecordMaxBufferedTime`). Quem não tolera esse atraso usa o SDK direto.
+- **Iterador expirado** (`ExpiredIteratorException`): passaram 5 minutos sem chamar `GetRecords`. Se acontece com a KCL, a tabela dela no DynamoDB pode estar sem capacidade de gravação.
 - Na leitura compartilhada, confira bytes por segundo e chamadas de `GetRecords` por shard. Um único leitor também pode exceder o limite.

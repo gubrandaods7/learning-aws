@@ -22,7 +22,7 @@ SAIDA = R / "docs/index.html"
 if __name__ == "__main__" and len(sys.argv) > 3:
     SAIDA, EXTRAS = pathlib.Path(sys.argv[1]), json.loads(pathlib.Path(sys.argv[3]).read_text("utf-8"))
 assert set(ids) == set(D.EXEMPLOS) == set(D.MAIS) == set(P.TUDO) == {q["tema"] for q in Q.TEMAS}
-AVULSAS = ["mapa", "simulados", "simulado", "laboratorios", "decisoes", "ingles", "dia"] + [n for n, _ in P.ROTEIROS]
+AVULSAS = ["mapa", "simulados", "simulado", "laboratorios", "decisoes", "servicos", "ingles", "dia"] + [n for n, _ in P.ROTEIROS]
 assert len(ids) == 24 and set(ids) == set(rev) == set(ICONES)
 for d in cron: assert all(t in ids or t in AVULSAS for t in d[4]), d
 
@@ -192,7 +192,7 @@ def mapa_da_prova():
             for x in hab: onde.setdefault(x, []).append((f"{n}-{k}", f"Lab {n[4:]}", f"{l['titulo']}: {limpo(tit)}"))
     todas = [f"{t}.{n}" for t, (_, l) in guia.items() for n in range(1, len(l) + 1)]
     assert len(todas) == 120 and set(todas) == set(onde), set(todas) ^ set(onde)
-    assert set(todas) == {x for q in Q.TEMAS + Q.SIM[0] + Q.SIM[1] for x in q["hab"]}, "habilidade sem questão"
+    assert set(todas) == {x for q in sum(Q.SIM, Q.TEMAS) for x in q["hab"]}, "habilidade sem questão"
     h = ""
     for d in DOM:
         h += f'<div class="dom"><h2>{d}. {DOM[d]}</h2><p>{PESO[d]}% da nota</p></div>'
@@ -205,14 +205,15 @@ def mapa_da_prova():
             h += "</div>"
     alvo = "".join(f'<div data-alvo="{a}"><span>{n}</span><i><u></u></i><b></b></div>' for a, n in (("temas", "Temas estudados"), ("guia", "Itens do guia que você explica sozinho"), ("labs", "Laboratórios feitos"), ("sim1", "Simulado 1, melhor resultado"), ("sim2", "Simulado 2, em inglês")))
     lead = f'As {len(todas)} habilidades do guia oficial, cada uma ligada às seções que a explicam. Marque só o que você consegue explicar em voz alta, sem olhar.'
-    return avulsa("mapa", "Mapa da prova", lead, f'<div class="pronto"><h2>Estou pronto?</h2>{alvo}<p id="veredito"></p></div>{h}<p class="nota" style="margin-top:40px">Resumo próprio do <a href="https://docs.aws.amazon.com/aws-certification/latest/data-engineer-associate-01/data-engineer-associate-01.html">guia oficial da DEA-C01</a>, versão 1.1.</p>')
+    return avulsa("mapa", "Mapa da prova", lead, f'<div class="pronto"><h2>Estou pronto?</h2>{alvo}<p id="veredito"></p></div>{h}<p class="nota" style="margin-top:40px">Resumo próprio do <a href="https://docs.aws.amazon.com/aws-certification/latest/data-engineer-associate-01/data-engineer-associate-01.html">guia oficial da DEA-C01</a>, versão 1.2.</p>')
 def decide():
     h, g = "", None
     for c in dict.fromkeys(d[0] for d in decisoes): h += f'<h3 id="s-decisoes-{len(re.findall("<h3", h)) + 1}">{c}</h3>' + D.tabela(("Se a questão diz", "Pense em", "Por que não a outra"), [d[1:] for d in decisoes if d[0] == c])
     return avulsa("decisoes", "Tabela de decisões", f"{len(decisoes)} sinais de enunciado e a resposta que eles costumam pedir. Cubra a coluna do meio e tente de cabeça.", f'<div class="prosa corpo">{h}</div>')
 def praticar():
-    return (mapa_da_prova() + avulsa("simulados", "Questões e simulados", f"{len(Q.TEMAS) + 130} questões originais, escritas a partir do guia oficial. Cada alternativa explica por que está certa ou errada.", '<div id="cartoes"></div>')
+    return (mapa_da_prova() + avulsa("simulados", "Questões e simulados", f"{len(Q.TEMAS) + sum(map(len, Q.SIM))} questões originais, escritas a partir do guia oficial. Cada alternativa explica por que está certa ou errada.", '<div id="cartoes"></div>')
             + '<section id="p-simulado" class="avulsa" data-nome="Simulado" hidden></section>' + laboratorios() + decide()
+            + avulsa("servicos", "Serviços da prova", "Os 75 serviços que o guia oficial coloca na prova, para que cada um serve e onde estudar. No fim, os que ficam de fora.", em_partes("servicos", P.le(R / "paginas/servicos.md")))
             + avulsa("ingles", "Inglês da prova", "A prova não existe em português. O vocabulário é pequeno e se repete: este aqui cobre quase tudo.", em_partes("ingles", P.le(R / "paginas/ingles.md")))
             + avulsa("dia", "Dia da prova", "Formato, ritmo e o que fazer quando travar.", em_partes("dia", P.le(R / "paginas/dia.md"))))
 def banco():
@@ -232,9 +233,22 @@ def mapa():
     g = [("Origem", ["rd", "dy", "ap"], "n"), ("Trazer", ["dm", "ki", "ms"], "move"), ("Guardar", ["fo", "s3", "ib"], "store"), ("Transformar", ["gl", "em", "la"], "proc"), ("Consultar", ["at", "re", "ve"], "store"), ("Vale para o caminho inteiro", ["or", "lf", "se", "rn", "lo"], "gov")]
     return D.fluxo(n, ["dy>ki", "ki>s3", "s3>em", "em>re"], "", g, w=160, gx=58, gy=12, pe=dict(nos=pe, gyp=62))
 
-PRATICA = [("mapa", "Mapa da prova", "As 120 habilidades do guia oficial e o painel que diz se você está pronto"), ("simulados", "Questões e simulados", "Treino por assunto e dois simulados de 65 questões, um deles em inglês"), ("laboratorios", "Laboratórios", "Sete práticas na sua conta da AWS, passo a passo"),
-           ("decisoes", "Tabela de decisões", "O sinal na questão e a resposta que ele pede"), ("ingles", "Inglês da prova", "As frases que se repetem e o que cada uma quer"), ("dia", "Dia da prova", "Formato, ritmo e o que fazer quando travar")]
-ICP = {"mapa": "ok", "simulados": "graf", "laboratorios": "eng", "decisoes": "tag", "ingles": "globo", "dia": "sino"}
+PRATICA = [("mapa", "Mapa da prova", "As 120 habilidades do guia oficial e o painel que diz se você está pronto"), ("simulados", "Questões e simulados", "Treino por assunto e três simulados de 65 questões, dois deles em inglês"), ("laboratorios", "Laboratórios", "Sete práticas na sua conta da AWS, passo a passo"),
+           ("decisoes", "Tabela de decisões", "O sinal na questão e a resposta que ele pede"), ("servicos", "Serviços da prova", "Os 75 serviços que caem, onde estudar cada um e o que fica de fora"), ("ingles", "Inglês da prova", "As frases que se repetem e o que cada uma quer"), ("dia", "Dia da prova", "Formato, ritmo e o que fazer quando travar")]
+ICP = {"mapa": "ok", "simulados": "graf", "laboratorios": "eng", "decisoes": "tag", "servicos": "caixa", "ingles": "globo", "dia": "sino"}
+def so_com_o_site():
+    sb = "https://skillbuilder.aws/"
+    t = D.tabela(("No calendário", "Usando só este site"), [
+        ("Ler o guia oficial", "Leia o Mapa da prova: são as 120 habilidades do guia, em português"),
+        ("Aula", "Abra o tema do dia: Entender, depois Detalhes e Exemplos. Feche com as questões de Revisar"),
+        ("Questões de um assunto", "Treino sorteado, em Questões e simulados"),
+        ("Pré-teste oficial", "Exige assinatura do Skill Builder. No lugar, faça dois treinos sorteados de cada domínio e guarde os simulados para o fim"),
+        ("Tutorials Dojo por domínio", "Treino sorteado, com o filtro do domínio"),
+        ("Simulado 1", "Simulado 1 do site, em português"),
+        ("Simulado 2", "Simulado 2 do site, em inglês"),
+        ("Simulado 3", "Simulado 3 do site, em inglês, com questões inéditas"),
+        ("Simulado 4", "Refaça o simulado em que foi pior. A nota sai inflada, porque você já viu as questões: olhe só o que errou de novo")])
+    return f'''<div class="prosa" style="margin-top:56px"><h2>Só com este site</h2><p>O calendário cita aulas e simulados de fora. Se você não os tem, troque assim:</p>{t}<p>Vale abrir uma exceção: as <a href="{sb}learn/2JS5H1Z9KP/official-practice-question-set-aws-certified-data-engineer--associate-deac01--english/VX268Y5VBA">20 questões oficiais da AWS</a>. São gratuitas, em inglês e comentadas, e pedem só uma conta no Skill Builder. Como foram escritas por quem faz a prova, são a melhor forma de conferir se o que você estudou aqui basta. O <a href="{sb}category/exam-prep/data-engineer-associate-DEA-C01">pré-teste e o simulado oficial completo</a>, na mesma plataforma, são pagos por assinatura.</p></div>'''
 def inicio():
     legenda = "".join(f'<span class="k-{k}"><i></i>{t}</span>' for k, t in (("proc", "processa"), ("store", "guarda"), ("move", "movimenta"), ("gov", "governa"), ("bad", "problema"), ("n", "neutro")))
     lista = "".join(f'<div class="grupo"><h3>{g}</h3><div>' + "".join(f'<a href="#{i}" data-id="{i}">{ic(i)}<b><span class="num">{num[i]}</span> {curto[i]}</b>{OK}<small>{quando(i)}</small></a>' for i in l) + "</div></div>" for g, l in GRUPOS)
@@ -256,7 +270,7 @@ def monta():
     fontes = "\n".join([fonte("Instrument Sans", "app/fontes/instrument-sans.woff2", "400 700"), fonte("IBM Plex Mono", "app/fontes/plex-mono-400.woff2", "400"), fonte("IBM Plex Mono", "app/fontes/plex-mono-600.woff2", "600")])
     trocas = "\n".join(f"@container (max-width:{w}px){{.t{w}>.lado{{display:none}}.t{w}>.pe{{display:block}}}}" for w in range(400, 1001, 50))
     menu = f'<a href="#hoje" data-p="hoje">{D.icone("rel")}<span>Hoje</span></a><a href="#calendario" data-p="calendario">{D.icone("tab")}<span>Calendário</span></a><a href="#glossario" data-p="glossario">{D.icone("livro")}<span>Glossário</span></a><h2>Praticar</h2>' + "".join(f'<a href="#{u}" data-p="{u}">{D.icone(ICP[u])}<span>{n}</span></a>' for u, n, _ in PRATICA) + "".join(f"<h2>{g}</h2>" + "".join(f'<a href="#{i}" data-p="{i}" data-id="{i}"><i>{num[i]}</i><span>{curto[i]}</span>{OK}</a>' for i in l) for g, l in GRUPOS)
-    cal = '<section id="p-calendario" hidden><h1>Calendário</h1><p class="lead">De 4 de janeiro a 20 de março de 2027. Os dias sublinhados abrem o tema.</p><div id="dias"></div></section>'
+    cal = '<section id="p-calendario" hidden><h1>Calendário</h1><p class="lead">De 4 de janeiro a 20 de março de 2027. Os dias sublinhados abrem o tema. No fim da página está o que fazer se você estuda só por aqui.</p><div id="dias"></div>' + so_com_o_site() + '</section>'
     temas = "\n".join(pagina(n, t) for n, t in enumerate(D.TEMAS)); A = alvos(); temas, ligados = liga(temas, A)
     gl = {t: [d, f"{tema}{f'-{k}' if k else ''}", f"{num[tema]}{f'.{k}' if k else ''} {curto[tema]}"] for t, (tema, k, d, _) in A.items()}
     js = lambda o: json.dumps(o, ensure_ascii=False).replace("<", "\\u003c")

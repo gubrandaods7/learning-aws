@@ -101,7 +101,7 @@ Um job Spark falha com `OutOfMemory` nos executores durante um `groupBy`. A Spar
 @ 1.2.10 vetores
 Um pipeline recebe contratos em PDF digitalizado. É preciso extrair o texto e, depois, classificar o tipo de contrato e devolver JSON. Qual combinação usar?
 + Amazon Textract para o texto e Amazon Bedrock para classificar | O primeiro lê a imagem, e o segundo interpreta.
-- Amazon Comprehend para ler o PDF digitalizado e devolver as entidades | Analisa texto, mas não extrai de imagem digitalizada.
+- Amazon Comprehend para ler o PDF digitalizado e devolver as entidades | Devolve entidades, não o texto do contrato. No reconhecimento de entidades próprias, ele até aceita PDF digitalizado, mas quem extrai o texto é o Textract.
 - Amazon Kendra para gerar o JSON | É busca corporativa.
 - AWS Glue DataBrew | Prepara dados tabulares.
 
@@ -426,7 +426,7 @@ Atendentes devem ver só os quatro últimos dígitos do cartão em uma tabela do
 @ 4.3.3 seguranca
 Um snapshot do RDS cifrado com uma chave própria precisa ser restaurado em outra conta. Quais passos são necessários? (Escolha DUAS.)
 + Permitir que a outra conta use a chave, na política da chave | Sem isso, ela não decifra o snapshot.
-+ Compartilhar o snapshot com a outra conta | Ela copia com a própria chave e restaura.
++ Compartilhar o snapshot com a outra conta | Ela copia com a própria chave e restaura. Desde dezembro de 2026, também pode restaurar direto, sem a cópia.
 - Tornar o snapshot público | Snapshot cifrado não pode ser público, e seria inseguro.
 - Enviar o material da chave por e-mail | A chave KMS não é exportada.
 - Trocar para a chave `aws/rds` antes de compartilhar | Essa chave não pode ser compartilhada.

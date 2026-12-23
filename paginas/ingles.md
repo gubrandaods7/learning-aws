@@ -65,4 +65,4 @@ A prova não tem versão em português. A boa notícia: o inglês dela se repete
 4. Elimine o que não atende a um requisito. Depois, aplique o critério ao que sobrou.
 5. Não achou? Responda, marque para revisão e siga.
 A prova usa **nomes curtos** para alguns serviços da AWS. O botão de ajuda traz a lista com os nomes completos.
-O **simulado 2** deste site é em inglês. Faça-o só depois de terminar os temas, com o tempo correndo.
+Os **simulados 2 e 3** deste site são em inglês. Faça-os só depois de terminar os temas, com o tempo correndo.

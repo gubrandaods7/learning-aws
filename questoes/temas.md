@@ -118,9 +118,9 @@ Todo dia, às 9h, um relatório pesado deixa lento o RDS MySQL que atende a loja
 
 @ 4.3.2 2.3.6
 Um RDS PostgreSQL foi criado sem criptografia. Agora ela é obrigatória. Qual é o procedimento correto?
-+ Criar um snapshot, copiá-lo com uma chave KMS e restaurar um novo banco | É o caminho, porque não dá para cifrar a instância existente.
-- Ligar a criptografia nas configurações da instância, durante a janela de manutenção | A opção só existe na criação.
-- Criar uma réplica de leitura cifrada e promovê-la | Um banco sem criptografia não pode ter réplica cifrada.
++ Criar um snapshot, copiá-lo com uma chave KMS e restaurar um novo banco | Não dá para cifrar a instância existente, então nasce outra já cifrada. Desde dezembro de 2026, a chave também pode ser informada direto na restauração, sem a cópia.
+- Ligar a criptografia nas configurações da instância, durante a janela de manutenção | Uma instância existente não pode ser alterada para ligar a criptografia.
+- Exportar as tabelas para um bucket do S3 com SSE-KMS | Cifra a cópia exportada. O banco em uso continua aberto.
 - Ativar `rds.force_ssl` | Cifra o tráfego, não o armazenamento.
 
 # redshift-arquitetura
@@ -431,7 +431,7 @@ Um job do Glue não conecta a um RDS em sub-rede privada. O erro cita que um sec
 Uma API de parceiro só aceita chamadas de IPs cadastrados. A Lambda que a consome precisa sair sempre pelo mesmo endereço. Como fazer?
 + Colocar a Lambda em sub-rede privada, com saída por NAT gateway com Elastic IP | O endereço de saída fica fixo.
 - Cadastrar no parceiro a faixa de IPs públicos da região, que a AWS divulga em um arquivo JSON | É enorme, muda e inclui outros clientes.
-- Associar um Elastic IP à função | Não existe essa opção.
+- Associar um Elastic IP direto à função | Uma função comum, chamada por evento, não aceita. Desde novembro de 2026, só as novas web functions e MicroVMs têm IP fixo sem NAT.
 - Usar um endpoint de interface | Serve para serviços ligados por PrivateLink, não para a internet.
 
 # logs
@@ -552,9 +552,9 @@ Um analista quer a média móvel de 7 dias das vendas. A tabela tem uma linha po
 
 # diagnostico
 @ 3.4.3 3.3.4
-O total mensal no painel difere do sistema de origem. Comparando por dia, só o primeiro e o último dia do mês divergem. Qual é a causa mais provável?
-+ Diferença de fuso horário entre os dois sistemas | Desloca vendas para o dia vizinho, e só as pontas do mês aparecem no total.
-- Linhas duplicadas na carga | Afetariam dias variados.
+O total do mês no painel difere pouco do sistema de origem. Comparando por dia, quase todos os dias divergem, uns para mais e outros para menos, e as diferenças quase se anulam. Qual é a causa mais provável?
++ Diferença de fuso horário entre os dois sistemas | Vendas perto da meia-noite caem no dia vizinho. Dentro do mês uma diferença compensa a outra, e no total sobram só as pontas.
+- Linhas duplicadas na carga | Só somariam a mais, sem dias para menos.
 - Partição quente no banco | Causa lentidão, não diferença de valor.
 - Compressão com perda no Parquet | Parquet não perde dados.
 

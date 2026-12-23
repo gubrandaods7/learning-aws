@@ -29,7 +29,7 @@ mais("fundamentos",
  "A pegadinha: um **CSV em gzip não se divide**. Um arquivo de 10 GB vira uma tarefa só, por maior que seja o cluster. Parquet com qualquer compressão se divide, porque cada grupo de linhas é comprimido à parte."),
 ("Quando o schema muda",
  "A origem sempre muda sem avisar. O que importa é saber o que quebra:",
- lista("**Coluna nova e opcional:** não quebra. Os arquivos antigos devolvem nulo.", "**Coluna renomeada:** para o leitor, uma sumiu e outra apareceu.", "**Tipo trocado** (número para texto): a leitura falha ou vira nulo."),
+ lista("**Coluna nova e opcional:** não quebra, e os arquivos antigos devolvem nulo. Em CSV, ela precisa entrar no **fim**, porque o Athena lê pela posição.", "**Coluna renomeada:** no Parquet, que o Athena lê pelo nome, uma sumiu e outra apareceu. No CSV, só muda o rótulo.", "**Tipo trocado** (número para texto): a leitura falha ou vira nulo."),
  "Em streaming, o **Glue Schema Registry** barra a mudança incompatível antes de o produtor publicar. O modo `BACKWARD`, o mais usado, garante que o consumidor novo lê os dados antigos."))
 # ---------------------------------------------------------------- 2
 ex("s3",
@@ -64,7 +64,7 @@ ex("iceberg",
  "Em 2017 a Netflix já mantinha centenas de milhares de tabelas no S3, algumas com milhões de partições, no modelo de pastas do Hive. Três dores apareciam juntas: planejar a consulta demorava, uma gravação no meio do caminho podia estragar a tabela e motores diferentes não conseguiam se coordenar.",
  "A raiz era a mesma. No modelo de pastas, a tabela é “tudo o que estiver neste diretório”, e ninguém sabe se a lista está completa. O Iceberg trocou a pasta por uma **lista explícita de arquivos**, que muda de uma vez só. Em 2018 o projeto foi doado à Apache.",
  lados(("Tabela é a pasta", "bad", fita([("job", "+parte1 +parte2 ~parte3", "")]).replace('<figure class="fig ">', "").replace("</figure>", "") + "<p>Quem lê agora vê duas partes de três.</p>"), ("Tabela é a lista", "store", fita([("job", "~parte1 ~parte2 ~parte3", ""), ("lista", "=v7", "")]).replace('<figure class="fig ">', "").replace("</figure>", "") + "<p>Quem lê continua na v7 até a v8 ficar pronta.</p>"), cap="O mesmo job no meio da gravação."),
- fonte("AWS, guia de arquiteturas abertas com Iceberg", "https://aws.amazon.com/data/resources/open-data-architecture-apache-iceberg-guide/")),
+ fonte("AWS, guia de arquiteturas abertas com Iceberg", "https://aws.amazon.com/data/resources/open-data-architecture-apache-iceberg-guide/"), fonte("Apache Iceberg, especificação do formato", "https://iceberg.apache.org/spec/")),
 ("Na prática: cada gravação é um snapshot",
  "Uma tabela de pedidos recebe duas cargas e uma correção. O `upsert` é o `MERGE` em Python: atualiza o pedido 2 e inclui o 4.",
  cod("03_iceberg.py", "gravar"), saida("03_iceberg", "linhas"),
@@ -111,7 +111,7 @@ mais("dynamodb",
  tabela(("Visão", "Traz", "Use para"), [("`KEYS_ONLY`", "Só a chave", "Avisar que mudou"), ("`NEW_IMAGE`", "O item depois da mudança", "Manter uma cópia ou um índice de busca"), ("`OLD_IMAGE`", "O item antes", "Guardar o que foi apagado"), ("`NEW_AND_OLD_IMAGES`", "Os dois", "Auditoria e comparação")]),
  "As mudanças de um mesmo item chegam em ordem. Para guardar por mais de 24 horas ou ter muitos consumidores, mande para o Kinesis Data Streams."),
 ("Mais de uma região",
- "Tabelas globais replicam a tabela entre regiões, e todas aceitam gravação. Se duas regiões mudam o mesmo item ao mesmo tempo, vale a última gravação. É a resposta para “leitura e gravação locais em vários países” e para continuar no ar se uma região cair."))
+ "Tabelas globais replicam a tabela entre regiões, e todas aceitam gravação. Se duas regiões mudam o mesmo item ao mesmo tempo, vale a última gravação. Se a questão exige leitura forte entre regiões ou RPO zero, existe o modo de **consistência forte** (MRSC), com três regiões e gravação mais lenta. Tabela global é a resposta para “leitura e gravação locais em vários países” e para continuar no ar se uma região cair."))
 # ---------------------------------------------------------------- 5
 ex("rds",
 ("Caso real: a Amazon distribuiu 7.500 bancos por tipo de uso",
@@ -159,7 +159,7 @@ mais("redshift-arquitetura",
  "O cluster se divide em nós, cada nó em **slices**, e cada slice guarda a sua parte em blocos de **1 MB**, um conjunto por coluna. Todo slice trabalha ao mesmo tempo.",
  "Para cada bloco, o Redshift mantém na memória o menor e o maior valor. É o **mapa de zonas**, e é ele que faz a sort key funcionar."),
 ("O que o Redshift já faz sozinho",
- lista("**Otimização automática de tabela:** com `DISTSTYLE AUTO` e `SORTKEY AUTO`, ele observa as consultas e muda as chaves.", "**Compressão:** `ENCODE AUTO` escolhe por coluna. AZ64 é comum para números e datas, e Zstandard para texto.", "**Cache de resultado:** a mesma consulta, sem mudança nos dados, volta na hora e não usa o cluster.", "**VACUUM e ANALYZE** rodam em segundo plano, quando há folga."),
+ lista("**Otimização automática de tabela:** com `DISTSTYLE AUTO` e `SORTKEY AUTO`, ele observa as consultas e muda as chaves.", "**Compressão:** `ENCODE AUTO` escolhe por coluna. O padrão é AZ64 para números e datas e LZO para texto. Zstandard comprime bem textos longos e variados.", "**Cache de resultado:** a mesma consulta, sem mudança nos dados, volta na hora e não usa o cluster.", "**VACUUM e ANALYZE** rodam em segundo plano, quando há folga."),
  "Na prova, “menor esforço” costuma apontar para o automático. “A equipe conhece bem o padrão de JOIN” aponta para a chave manual."))
 # ---------------------------------------------------------------- 7
 ex("redshift-uso",

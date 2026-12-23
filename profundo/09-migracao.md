@@ -4,7 +4,7 @@
 fluxo({"o": (0, 0, "db", "Origem", "Oracle, com log ligado", "n"), "e": (1, 0, "tag", "Endpoint", "endereço e senha", "gov"), "i": (2, 0, "srv", "Instância", "roda as tarefas", "move"), "d": (3, 0, "tag", "Endpoint", "destino", "gov"), "s": (4, 0, "db", "Destino", "Aurora, S3, Redshift", "store")}, ["o>e", "e>i", "i>d", "d>s"], "A instância fica na VPC e precisa alcançar os dois lados. Um dos lados tem de estar na AWS.")
 ```
 | Peça | O que decide |
-| Instância de replicação | Memória e disco. O CDC guarda na memória as transações abertas e derrama para o disco |
+| Instância de replicação | Memória e disco. O CDC guarda na memória as transações abertas e derrama para o disco. Com **Multi-AZ**, uma cópia em outra zona assume se ela cair |
 | Regras de seleção | Quais schemas e tabelas entram, com filtro por coluna |
 | Regras de transformação | Renomear, trocar maiúsculas, acrescentar coluna |
 | Tabela de controle | Onde ele anota a posição, para retomar depois de uma parada |
@@ -33,8 +33,8 @@ O **DMS move dados e cria só o mínimo da estrutura**: tabelas e chaves primár
 | `IncludeOpForFullLoad` | Marca também a carga completa com `I` |
 ## Zero-ETL ou DMS? {2.1.5 1.2.3}
 | | Zero-ETL | DMS |
-| Origens | Aurora, RDS, DynamoDB e alguns sistemas, como SAP e Salesforce | Dezenas de bancos, na nuvem ou fora |
-| Destinos | Redshift e o lakehouse do SageMaker | Muitos |
+| Origens | Aurora, RDS, DynamoDB, sistemas como SAP e Salesforce e, só para o Redshift, bancos próprios Oracle, SQL Server, MySQL e PostgreSQL | Dezenas de bancos, na nuvem ou fora |
+| Destinos | Redshift e o lakehouse do SageMaker, que inclui S3 e S3 Tables | Muitos |
 | Você opera | Nada | Tarefa, tamanho, monitoramento |
 | Transforma no caminho | Só seleção de tabelas | Regras simples |
 | Sinal | “Quase em tempo real, com o menor esforço” | “Banco local”, “Oracle”, “migrar” |

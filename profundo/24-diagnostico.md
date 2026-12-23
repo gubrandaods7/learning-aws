@@ -6,7 +6,7 @@ fluxo({"e": (0, 0, "arq", "Chegada", "nome, tamanho, schema", "proc"), "b": (1, 
 A **quarentena** útil guarda a linha original, a regra violada, o arquivo e a data. Sem o motivo, vira um depósito que ninguém abre.
 ## Investigar dois números que não batem {3.4.3 3.2.2}
 1. **Mesma pergunta?** Data do pedido ou do pagamento? Com ou sem cancelado?
-2. **Mesmo período e fuso?** Compare por dia. Se a diferença está só nas pontas, confira o fuso e os limites do intervalo.
+2. **Mesmo período e fuso?** Compare por dia. Se quase todos os dias diferem e o total do mês quase bate, é **fuso**: vendas perto da meia-noite caíram no dia vizinho. Se só o primeiro ou o último dia difere, confira os **limites do intervalo** no filtro.
 3. **Mesma quantidade de linhas?** Conte dos dois lados, por dia.
 4. **Mesmas chaves?** Liste o que existe de um lado só.
 5. **Mesmos valores?** Compare a soma e, depois, linha a linha nas chaves comuns.

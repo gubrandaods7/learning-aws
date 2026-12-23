@@ -33,6 +33,7 @@ def encolhe(t, tamanhos, w, b=False):
     raise ValueError(f"não cabe nem pequeno: {t!r} em {w:.0f}")
 def rico(s):
     s = re.sub(r"`([^`]+)`", lambda m: "<code>" + (esc(m[1]).replace(" ", "\u00a0") if len(m[1]) <= 24 else esc(m[1])) + "</code>", s)
+    s = re.sub(r"\[([^\]]+)\]\(((?:#|https://)[^)\s]+)\)", lambda m: f'<a href="{esc(m[2])}">{m[1]}</a>', s)
     return re.sub(r"\*\*([^*]+)\*\*", r"<b>\1</b>", s)
 
 IC = {

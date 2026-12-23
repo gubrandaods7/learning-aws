@@ -44,8 +44,14 @@ Procure `idle in transaction`: alguém abriu transação, fez um `UPDATE` e foi 
 | Bloqueio | Quando ocorre | Efeito |
 | De linha | `UPDATE`, `DELETE`, `SELECT ... FOR UPDATE` | Só quem quer a mesma linha espera |
 | De tabela | `ALTER TABLE`, `TRUNCATE` | Todo mundo espera, até quem só lê |
-| Deadlock | Dois se esperam em círculo | O banco cancela um deles em cerca de 1 segundo |
+| Deadlock | Dois se esperam em círculo | O banco detecta o ciclo e cancela um deles |
 Leitura comum não trava gravação no PostgreSQL nem no MySQL, porque cada transação enxerga a sua versão dos dados (**MVCC**).
+O **nível de isolamento** diz o que uma transação enxerga das outras:
+| Nível | Comportamento |
+| Read committed | Padrão do PostgreSQL. Cada comando vê o que já foi confirmado antes dele |
+| Repeatable read | A transação inteira vê a mesma foto dos dados. Padrão do MySQL |
+| Serializable | O resultado é o de rodar uma de cada vez. Mais seguro, com mais transações canceladas para repetir |
+No **Redshift** são dois: `SNAPSHOT`, o padrão, e `SERIALIZABLE`, mais rígido. O erro `1023` indica que duas transações entraram em conflito: repita a que foi cancelada.
 ## Dividir trabalho sem briga {2.1.6 1.1.9}
 ```sql
 -- Vários processos pegam tarefas da mesma tabela sem esperar uns pelos outros
@@ -89,11 +95,13 @@ pedidos = glueContext.create_dynamic_frame.from_options(
 ```
 Escolha uma coluna bem distribuída. E não exagere: 100 partes são 100 conexões no banco.
 ## Proteger o banco {4.1.3 4.3.2 4.3.4}
-- **Criptografar um banco que nasceu aberto:** não dá para ligar depois. Faça um snapshot, copie o snapshot com uma chave KMS e restaure.
-- **Enviar um snapshot cifrado a outra conta:** use chave gerenciada por você, compartilhe a chave e o snapshot, e lá copie com a chave local.
+- **Criptografar um banco que nasceu aberto:** não dá para ligar na instância que já existe. É preciso criar outra. O caminho clássico, e o mais cobrado, é tirar um snapshot, copiá-lo com uma chave KMS e restaurar. Desde dezembro de 2026, o RDS também aceita a chave direto na restauração, na criação de uma réplica de leitura ou em uma implantação azul/verde. Cluster Aurora novo já nasce cifrado desde fevereiro de 2026.
+- **Enviar um snapshot cifrado a outra conta:** use chave gerenciada por você, compartilhe a chave e o snapshot, e lá copie com a chave local. Desde dezembro de 2026, o RDS também restaura direto do snapshot manual compartilhado.
 - **Entrar sem senha:** a autenticação IAM gera um token que vale 15 minutos.
 - **Girar a senha:** o Secrets Manager faz isso sozinho para RDS, Aurora, Redshift e DocumentDB.
-- **Obrigar TLS:** ligue `rds.force_ssl` no grupo de parâmetros do PostgreSQL.
+- **Obrigar TLS:** ligue `rds.force_ssl` no grupo de parâmetros do PostgreSQL. No RDS, ele já vem ligado a partir da versão 15.
+- **Testar com dados de produção:** o **clone do Aurora** fica pronto rápido e só ocupa espaço novo conforme os dados mudam.
+- **Voltar minutos no tempo:** o **Backtrack**, só no Aurora MySQL, volta o próprio cluster, sem restaurar backup. Precisa ter sido ligado antes.
 # Na hora da prova
 ## Pegadinhas deste tema
 - **Multi-AZ não melhora desempenho** na forma de uma reserva. É para disponibilidade.

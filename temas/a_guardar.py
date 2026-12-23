@@ -27,7 +27,7 @@ tema("s3", "Amazon S3", "O S3 guarda objetos em buckets, sem limite de volume. Q
 ("Quem guarda a chave da criptografia?", "É essa pergunta que separa as opções na prova.", quadros([
   ("balde", "store", "SSE-S3", "O próprio S3 cuida de tudo. É o padrão para objetos novos."),
   ("chave", "gov", "SSE-KMS", "A chave fica no KMS, com permissão e registro de uso. Use para auditar ou compartilhar entre contas."),
-  ("user", "n", "SSE-C", "Você manda a chave em cada pedido. A AWS usa e esquece."),
+  ("user", "n", "SSE-C", "Você manda a chave em cada pedido, e a AWS não a guarda. Vem desligada em bucket novo."),
   ("cad", "move", "Do lado do cliente", "Você cifra antes de enviar. A AWS nunca vê o dado aberto.")], 2)),
 ("Proteções que se somam", "", quadros([
   ("loop", "store", "Versionamento", "Traz de volta o que foi apagado ou sobrescrito."),

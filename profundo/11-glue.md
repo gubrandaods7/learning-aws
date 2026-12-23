@@ -3,7 +3,7 @@
 O crawler agrupa pastas com schema parecido em **uma tabela** e transforma as subpastas em **partições**. Quando ele cria centenas de tabelas no lugar de uma, quase sempre a causa está no S3:
 | Sintoma | Causa | Conserto |
 | Uma tabela por pasta de data | Arquivos com schemas diferentes, ou formatos misturados | Separar por tipo, ou ligar “criar um schema único para cada caminho” |
-| Colunas chamadas `col0`, `col1` | CSV sem cabeçalho reconhecido | Classificador próprio |
+| Colunas com nome genérico, como `col1` e `col2` | CSV sem cabeçalho reconhecido | Classificador próprio |
 | Colunas `partition_0` | Pastas sem o nome, como `2027/01/` | Usar `ano=2027/mes=01/` |
 | Demora cada vez mais | Relê tudo | Modo só pastas novas, ou por evento do S3, com SQS |
 | Tipo mudou e quebrou a consulta | O crawler atualizou a tabela | Política de mudança: só registrar, sem alterar |
@@ -14,7 +14,7 @@ A ordem dos **classificadores** é: os seus primeiro, depois os prontos (Avro, P
 - **Otimizadores de Iceberg:** compactação, retenção de snapshots e limpeza de órfãos.
 - **Visão multidialeto:** uma definição, usada por Athena, Redshift e Spark, com permissão própria.
 - **Federação:** o catálogo enxerga tabelas de outros catálogos, como S3 Tables e Redshift, sem copiar.
-- **Criptografia:** metadados e senhas de conexão com chave do KMS.
+- **Criptografia:** metadados e senhas de conexão com chave do KMS. O que o **job** grava é outra opção: a **configuração de segurança** cifra a saída no S3, os logs e o marcador (bookmark).
 O **Hive metastore** de um cluster EMR pode ser trocado pelo Data Catalog. Assim, o catálogo sobrevive ao desligamento do cluster e todos os motores enxergam as mesmas tabelas.
 Se a tabela aparece, mas a consulta volta vazia, confira o caminho `Location`, os arquivos e as partições registradas. Com projeção de partições, compare o padrão projetado com as pastas reais. Se aparecer `AccessDenied`, confira as permissões no catálogo, no Lake Formation, no S3 e na chave KMS.
 ## Conexões {2.2.5 1.2.2 1.2.3}
@@ -44,7 +44,7 @@ certo = ApplyMapping.apply(limpo, mappings=[
     ("valor", "double", "valor", "decimal(12,2)")])
 ```
 | `resolveChoice` | Faz |
-| `cast:tipo` | Converte tudo. O que não dá vira nulo |
+| `cast:tipo` | Tenta converter todos os valores para um tipo. Depois, confira quantos ficaram nulos |
 | `make_cols` | Cria uma coluna para cada tipo: `valor_int`, `valor_string` |
 | `make_struct` | Guarda os dois em uma estrutura |
 | `project:tipo` | Fica só com um dos tipos |
@@ -61,11 +61,11 @@ certo = ApplyMapping.apply(limpo, mappings=[
 **Job insights** e a **Spark UI** mostram em qual linha e etapa o erro nasceu. Os logs ficam no CloudWatch, em `/aws-glue/jobs/`.
 ## Baixar a conta {1.2.4 1.4.1}
 1. Leia menos: partição, `push_down_predicate`, bookmark.
-2. Ligue o **Auto Scaling**. Ele solta os workers nas etapas em que não há trabalho.
-3. Use **Flex** no que não tem hora para acabar.
-4. Diminua o tempo limite. O padrão de 48 horas deixa um job travado cobrando por dois dias.
+2. Ligue o **Auto Scaling**. Ele solta os workers nas etapas em que não há trabalho. No Glue 6.0 ou mais novo, o perfil `--scaling-profile balanced` cuida disso nos jobs Spark de ETL. Defina também o máximo de workers: sem valor nenhum, o perfil pode chegar a 100.
+3. Use **Flex** no que não tem hora para acabar. Ele exige Glue 3.0 ou mais novo e worker G.1X ou G.2X.
+4. Diminua o tempo limite. O padrão é de 8 horas desde o Glue 5.0 e era de 48 horas até a versão 4.0. Um job travado cobra por todo esse tempo.
 5. Troque por **Python shell** (1/16 de DPU) ou por Lambda o que não precisa de Spark.
-6. Atualize a versão. As novas trazem Spark mais rápido, e a 6.1 já usa processador Graviton por padrão.
+6. Atualize a versão. As novas trazem Spark mais rápido, a 6.0 cortou o preço em 30%, e a 6.1 já usa processador Graviton por padrão.
 A cobrança é por segundo, com mínimo de 1 minuto nas versões atuais.
 # Qualidade e preparação
 ## Regras DQDL que valem decorar {3.4.1 3.4.2 3.4.3}
@@ -77,12 +77,13 @@ A cobrança é por segundo, com mínimo de 1 minuto nas versões atuais.
 | `RowCount > 10000` | A carga não veio vazia |
 | `ReferentialIntegrity "cliente_id" "clientes.id" = 1.0` | Todo pedido tem cliente |
 | `DataFreshness "ts" <= 24 hours` | O dado é recente |
-| `RowCount > avg(last(7)) * 0.5` | Regra dinâmica: compara com as últimas execuções |
+| `RowCount > avg(last(7)) * 0.5` | Regra dinâmica: compara com as últimas execuções. Só funciona dentro do job, não no catálogo |
 
 | Onde roda | Quando usar |
 | No catálogo | Conferir uma tabela pronta, por agenda |
 | Dentro do job | Barrar antes de gravar, separando as linhas ruins |
 **Completude** mede valores não nulos. Com 95 preenchidos em 100, `>= 0.95` passa e `> 0.95` falha. Em CSV, uma coluna de texto pode conter `''` ou espaços e passar em `IsComplete`. Se o campo for obrigatório, remova espaços nas pontas e converta vazios em nulo antes da regra.
+Não sabe por onde começar? No catálogo, peça a **recomendação de regras**: o Glue analisa a tabela e sugere um conjunto, sem job nem código. Revise antes de usar, porque ele descreve o dado como está, inclusive com os erros.
 A regra mede. O job decide o que fazer com o resultado. Separe linhas inválidas em quarentena e bloqueie a publicação se o lote inteiro falhar no limite de qualidade.
 A **detecção de anomalias** aprende o comportamento normal e avisa quando um número foge dele, sem você escrever o limite. O resultado sai para o EventBridge, que pode parar o fluxo e avisar pelo SNS.
 ## DataBrew, Glue Studio e Unified Studio {3.1.6 3.2.1 3.2.2 3.4.2}
@@ -95,9 +96,10 @@ No **DataBrew**, abra o perfil da amostra e veja a distribuição. Se `SP` e `sp
 ## Dados pessoais dentro do job {4.3.1 4.5.2}
 O transform **Detect PII** procura CPF, e-mail, cartão e outros padrões, por coluna ou célula a célula, e pode só marcar, trocar por texto fixo ou gerar hash. A diferença para o Macie: o **Macie** varre o S3 e aponta onde está o problema, e o **Glue** trata o dado no caminho.
 ## Streaming com Glue {1.1.1 1.1.12}
-Lê Kinesis ou Kafka em **microlotes** (a janela padrão é de 100 segundos), guarda a posição em um **checkpoint** no S3 e grava no lake, inclusive em Iceberg. Escolha Glue quando a equipe já escreve Spark e o atraso de segundos serve. Para janela complexa e resposta em milissegundos, Flink.
+Lê Kinesis ou Kafka em **microlotes**, com janelas de 100 segundos por padrão, que você pode mudar no job, guarda a posição em um **checkpoint** no S3 e grava no lake, inclusive em Iceberg. Escolha Glue quando a equipe já escreve Spark e o atraso de segundos serve. Para janela complexa e resposta em milissegundos, Flink.
 # Na hora da prova
 ## Pegadinhas deste tema
+- **Biblioteca Python a mais** entra pelo parâmetro `--additional-python-modules`, que instala com `pip` no começo do job. Bootstrap action é do EMR, e camada é da Lambda.
 - **Bookmark** guarda o progresso da leitura. No S3, usa a última modificação dos objetos. No JDBC, acompanha as colunas de controle. Ao zerá-lo, o Glue relê a origem e mantém a saída anterior. Use outro destino para testar ou uma escrita idempotente.
 - **Crawler não transforma nem move dado.** Só escreve metadados.
 - **`MSCK REPAIR TABLE` não resolve** se as pastas não seguem `chave=valor`.

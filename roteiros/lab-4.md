@@ -28,12 +28,12 @@ aws glue create-job --name vendas-prata --role glue-lab --glue-version 5.1 \
 aws glue start-job-run --job-name vendas-prata
 aws glue get-job-runs --job-name vendas-prata --query 'JobRuns[0].[JobRunState,ExecutionTime,ErrorMessage]'
 ```
-O limite de **15 minutos** é a sua proteção: o padrão é de 48 horas.
+O limite de **15 minutos** é a sua proteção: o padrão é de 8 horas (48 até o Glue 4.0).
 ## 3. Provar o bookmark {1.1.3 1.2.4}
 Espere o primeiro `SUCCEEDED`. Com os 60 arquivos do Lab 2, o job lê 300.003 linhas, descarta uma sem valor e remove três repetições. Rode **outra vez**, sem alterar os arquivos. Procure “Nada novo para processar” no log.
 O **bookmark** guarda o progresso da leitura. No S3, o Glue usa a última modificação do objeto. O `transformation_ctx` identifica a origem e `job.commit()` salva o progresso. Zerar o bookmark mantém os arquivos da prata. Como o `ROW_NUMBER` só compara linhas do lote atual, regravar tudo duplicaria vendas.
 ## 4. Comparar no Athena {1.2.4 3.1.7 2.4.5}
-Crie o workgroup `lab`, com resultado em `s3://…/athena/` e limite de **100 MB** por consulta. Depois, rode e anote os dados lidos:
+Crie o workgroup `lab`, com o motor **Athena engine version 3** (não o DuckDB, em preview, que cobra de outro jeito), resultado em `s3://…/athena/` e limite de **100 MB** por consulta. Depois, rode e anote os dados lidos:
 ```sql
 SELECT count(*), count(DISTINCT venda_id) FROM loja.vendas;           -- 299999 nos dois
 SELECT sum(valor) FROM loja.bronze_vendas;                             -- CSV inteiro

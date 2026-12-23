@@ -414,7 +414,7 @@
   "teste": [
    [
     "Spectrum lê arquivos em Glacier Flexible Retrieval?",
-    "Não. O objeto precisa estar em uma classe de acesso imediato ou ser restaurado antes."
+    "Conte com que não. Restaure o objeto e copie-o para uma classe de acesso imediato, como a Standard. O Athena é diferente: lê o objeto restaurado, com uma opção ligada na tabela."
    ],
    [
     "Por que usar <code>MANIFEST</code>?",
@@ -1446,7 +1446,7 @@
    ],
    [
     "Unidades de domínio",
-    "https://docs.aws.amazon.com/sagemaker-unified-studio/latest/userguide/domain-units.html"
+    "https://docs.aws.amazon.com/sagemaker-unified-studio/latest/adminguide/domain-units.html"
    ],
    [
     "Linhagem no Unified Studio",

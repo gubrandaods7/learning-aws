@@ -71,7 +71,7 @@ function pinta() {
         const v = d.data();
         if (est[d.id] && est[d.id].em >= v.em) continue;
         if (ids.includes(d.id) || labs.includes(d.id)) est[d.id] = { feito: !!v.feito, em: String(v.em) };
-        else if (/^_(guia|sim[12]|and[12])$/.test(d.id)) est[d.id] = JSON.parse(JSON.stringify(v));
+        else if (/^_(guia|sim[123]|and[123])$/.test(d.id)) est[d.id] = JSON.parse(JSON.stringify(v));
         if (d.id === PAG) est[PAG] = { pag: String(v.pag), em: String(v.em) };
       }
       guarda(); pinta();
@@ -124,7 +124,7 @@ function onde() {
     const s = document.getElementById(`s-${h}`);             // #dynamodb-3 é a seção 4.3
     if (s) return [m[1], s.closest(".aba").dataset.aba, s];
   }
-  if (/^simulado-[12]$/.test(h)) return ["simulado", ""];
+  if (/^simulado-[123]$/.test(h)) return ["simulado", ""];
   if (soltas.includes(h) && h !== "simulado") return [h, ""];
   if (m && soltas.includes(m[1]) && document.getElementById(`s-${h}`)) return [m[1], "", document.getElementById(`s-${h}`)];
   return ["hoje", ""];

@@ -15,6 +15,10 @@ TBLPROPERTIES ('table_type' = 'ICEBERG', 'format' = 'parquet');
 SELECT sum(valor) FROM vendas                    -- o filtro em ts já pula pastas
 WHERE ts >= timestamp '2027-01-10 00:00' AND cliente_id = 42;
 ```
+A regra de partição também pode mudar depois, sem regravar a tabela. É a **evolução de partição**: o dado novo segue a regra nova, e os arquivos antigos ficam como estavam. A consulta lê os dois. O SQL do Athena não tem esse comando, então rode no Spark, com as extensões do Iceberg:
+```sql
+ALTER TABLE catalogo.db.vendas REPLACE PARTITION FIELD month(ts) WITH day(ts);
+```
 ## Mudar o schema sem regravar {2.4.2}
 O Iceberg identifica cada coluna por um **número**, não pelo nome nem pela posição. Por isso renomear não quebra nada: o número continua o mesmo.
 | Mudança | Iceberg | Parquet solto com catálogo Hive |
@@ -79,6 +83,7 @@ O guia da prova cita o Iceberg pelo nome. Com “vários motores leem e gravam a
 | `CREATE TABLE AS SELECT` no Athena | Sim | Tabela pequena ou média, e você quer mudar a partição |
 | `add_files` ou `migrate` no Spark | Não, só cria os metadados | Tabela enorme, já em Parquet |
 | `snapshot` no Spark | Não | Testar sem tocar na tabela original |
+| Migração do S3 Tables, desde novembro de 2026 | Sim | Tabela Hive em Parquet, no catálogo do Glue. Sem cluster, e a original continua em uso |
 ## Streaming para Iceberg {1.1.1 1.1.2}
 O **Firehose** grava direto em tabelas Iceberg, inclusive em S3 Tables, e pode fazer upsert se você indicar a chave. O **Flink** e o **Glue Streaming** também gravam. Cada gravação é um commit: com uma por minuto, são 1.440 snapshots por dia. Por isso, streaming e manutenção automática andam juntos.
 # Na hora da prova

@@ -4,7 +4,7 @@ Uma conta AWS com login protegido, alerta de gasto e a linha de comando pronta. 
 | Item | Valor |
 | Custo | Nenhum |
 | Precisa de | Cartão, celular com aplicativo de autenticação |
-| Região dos labs | `us-east-1`, a mais barata e completa |
+| Região dos labs | `us-east-1`, entre as mais baratas e completas |
 ## Proteger a conta {4.1.2 4.1.4}
 1. Crie a conta e entre como usuário raiz.
 2. Em **Security credentials**, ligue o **MFA** no usuário raiz. Depois disso, não o use mais no dia a dia.
@@ -12,7 +12,7 @@ Uma conta AWS com login protegido, alerta de gasto e a linha de comando pronta. 
 4. Crie um conjunto de permissões `AdministratorAccess` e atribua esse usuário à conta. Para estudo serve. Numa empresa, seria menos.
 5. Saia e entre de novo pelo endereço do Identity Center.
 ## Alerta de gasto {1.2.4}
-Em **Billing and Cost Management**, crie um orçamento mensal de **US$ 10**, com aviso por e-mail em 50%, 80% e 100%. O orçamento **avisa, não bloqueia**. Quem evita a conta é a limpeza no fim de cada lab.
+Em **Billing and Cost Management**, crie um orçamento mensal de **US$ 10**, com aviso por e-mail em 50%, 80% e 100%. Criado assim, o orçamento **avisa, não bloqueia**. Existem ações de orçamento, que aplicam uma política IAM ou SCP, mas este lab não usa. Quem evita a conta é a limpeza no fim de cada lab.
 ## Linha de comando {3.1.3 1.4.3}
 ```bash
 aws configure sso          # cole o endereço do Identity Center; região us-east-1; dê o nome "lab" ao perfil

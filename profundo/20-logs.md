@@ -9,6 +9,7 @@
 | Insights e exportação ao S3 | Sim | Sim |
 | Mascarar dado sensível | Sim | Sim |
 | Trocar a classe depois | Não | Não |
+Memória e espaço em disco de uma instância EC2 **não** aparecem sozinhos no CloudWatch. Instale o **agente do CloudWatch**, que também envia os arquivos de log.
 A regra: se algum alarme ou sistema depende daquele log, Standard. Se é só para investigar quando algo der errado, Essentials.
 Outras economias: reduzir o nível de `DEBUG` para `INFO`, definir **retenção** em todo grupo e mandar o que passa de 30 dias para o S3.
 ## Levar o log para fora {4.4.2 3.3.1 3.3.7 4.4.5}
@@ -17,7 +18,7 @@ Outras economias: reduzir o nível de `DEBUG` para `INFO`, definir **retenção*
 | Assinatura para a Lambda ou Kinesis | Segundos | Reagir a cada linha |
 | `CreateExportTask` | Horas | Exportação única de um período |
 | Integração com S3 Tables | Minutos | Consultar logs com Athena, em tabela Iceberg |
-Para reunir **várias contas**, crie um destino na conta de segurança e assine os grupos das outras. A **proteção de dados** do CloudWatch Logs mascara CPF, e-mail e cartão já na chegada. Só quem tem `logs:Unmask` vê o original.
+Para reunir **várias contas**, crie um destino na conta de segurança e assine os grupos das outras. A **proteção de dados** do CloudWatch Logs procura CPF, e-mail e cartão nos eventos novos e mostra o valor mascarado em toda saída: Logs Insights, filtros de métrica e assinaturas. Só quem tem `logs:Unmask` vê o original.
 ## Consultas do Logs Insights {3.3.2 3.3.7 3.3.8 4.4.4}
 Em produção, crie o grupo de logs com retenção definida e conceda ao papel da aplicação permissão para criar fluxos e gravar eventos nesse grupo. Registre em JSON o mesmo `run_id` na orquestração, no job e no log que contém o ID da consulta. Não registre senhas nem dados pessoais.
 Para contar registros rejeitados, publique `rejeitados` no **EMF** (Embedded Metric Format) com unidade Count e dimensão por job. O CloudWatch extrai a métrica do log. Mantenha `run_id` como campo de busca. Usá-lo como dimensão criaria uma série por execução. Teste com três rejeições e confira se a soma da métrica é 3.
