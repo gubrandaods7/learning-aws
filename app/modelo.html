@@ -3,7 +3,7 @@
 <head>
 <meta charset="utf-8">
 <title>AWS Data Engineer visual</title>
-<meta name="claude:search" content="Site de estudo em português para a certificação AWS Data Engineer Associate (DEA-C01), com 24 temas numerados. Cada tema tem quatro páginas: fluxogramas e exemplos desenhados, detalhes técnicos com código, casos reais e revisão com questões no formato da prova. Tem também três simulados com cronômetro, sete laboratórios na AWS, o mapa das habilidades do guia oficial, tabela de decisões, inglês da prova e glossário. A página inicial mostra o que estudar no dia e o calendário até a prova. Visual limpo em preto e branco, com busca e marcação de temas estudados. Também chamado de guia visual, resumo ou apostila.">
+<meta name="claude:search" content="Site de estudo em português e inglês para a certificação AWS Data Engineer Associate (DEA-C01), com 24 temas numerados. Cada tema tem quatro páginas: fluxogramas e exemplos desenhados, detalhes técnicos com código, casos reais e revisão com questões no formato da prova. Tem também três simulados com cronômetro, sete laboratórios na AWS, o mapa das habilidades do guia oficial, tabela de decisões, inglês da prova e glossário. A página inicial mostra o que estudar no dia e o calendário até a prova. Visual limpo em preto e branco, com busca e marcação de temas estudados. Também chamado de guia visual, resumo ou apostila.">
 <meta name="viewport" content="width=device-width,initial-scale=1">
 <style>
 {{fontes}}
@@ -12,26 +12,24 @@
 </head>
 <body>
 {{setas}}
-<header class="topo"><a href="#hoje">AWS Data Engineer</a><button type="button" id="abrebusca" aria-label="Buscar">{{ic_lupa}}</button><button type="button" id="abremenu" aria-label="Abrir menu" aria-expanded="false"><svg class="ic" viewBox="0 0 24 24" aria-hidden="true"><path d="M4 8h16M4 16h16"/></svg></button></header>
+<header class="topo"><a href="#hoje">AWS Data Engineer</a><button type="button" class="lingua"><i data-l="pt">PT</i><i data-l="en">EN</i></button><button type="button" id="abrebusca" aria-label="Buscar">{{ic_lupa}}</button><button type="button" id="abremenu" aria-label="Abrir menu" aria-expanded="false"><svg class="ic" viewBox="0 0 24 24" aria-hidden="true"><path d="M4 8h16M4 16h16"/></svg></button></header>
 <aside class="lateral" id="lateral">
-<a class="nome" href="#hoje">AWS Data Engineer</a>
+<div class="alto"><a class="nome" href="#hoje">AWS Data Engineer</a><button type="button" class="lingua"><i data-l="pt">PT</i><i data-l="en">EN</i></button></div>
 <div class="busca">{{ic_lupa}}<input id="busca" type="search" placeholder="Buscar em tudo" aria-label="Buscar em todos os temas" autocomplete="off" spellcheck="false"></div>
 <nav id="menu" aria-label="Temas">{{menu}}</nav>
 <nav id="achados" class="achados" aria-label="Resultado da busca" hidden></nav>
 </aside>
 <div class="veu" id="veu"></div>
 <main>
-{{inicio}}
-{{calendario}}
-{{temas}}
-{{praticar}}
+{{miolo}}
 </main>
+<template id="outra"><div id="menu-en">{{menu_en}}</div><div id="miolo-en">{{miolo_en}}</div></template>
 <div class="pop" id="pop" role="tooltip" hidden></div>
-<script type="application/json" id="cronograma">{{cronograma}}</script>
-<script type="application/json" id="questoes">{{questoes}}</script>
-<script type="application/json" id="termos">{{glossario}}</script>
+{{dados}}
 <script>
+{
 {{app}}
+}
 </script>
 </body>
 </html>

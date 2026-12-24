@@ -6,6 +6,7 @@ Cada fluxo sai em duas versões: deitado (computador) e em pé (celular).
 """
 import html, os, re
 from PIL import ImageFont
+from lingua import t as _t, comentario, bloco, DIC
 AQUI = os.path.dirname(os.path.abspath(__file__))
 _f = {}
 def larg(t, sz, b=False):
@@ -32,6 +33,7 @@ def encolhe(t, tamanhos, w, b=False):
         except ValueError: pass
     raise ValueError(f"não cabe nem pequeno: {t!r} em {w:.0f}")
 def rico(s):
+    s = _t(s)
     s = re.sub(r"`([^`]+)`", lambda m: "<code>" + (esc(m[1]).replace(" ", "\u00a0") if len(m[1]) <= 24 else esc(m[1])) + "</code>", s)
     s = re.sub(r"\[([^\]]+)\]\(((?:#|https://)[^)\s]+)\)", lambda m: f'<a href="{esc(m[2])}">{m[1]}</a>', s)
     return re.sub(r"\*\*([^*]+)\*\*", r"<b>\1</b>", s)
@@ -167,16 +169,19 @@ def _um(nos, ligs, grupos, deitado, o):
         partes = l.split("\n"); w = max(larg(p, 13) for p in partes) + 12; h = 16 * len(partes) + 4
         s.append(("" if solto else f'<rect class="rb" x="{x - w / 2:.1f}" y="{y - h / 2:.1f}" width="{w:.1f}" height="{h}" rx="6"/>') + "".join(f'<text class="rt{" rz" if ruim else ""}" x="{x:.1f}" y="{y - h / 2 + 14.5 + j * 16:.1f}" font-size="13" text-anchor="middle">{esc(p)}</text>' for j, p in enumerate(partes))); lim(x - w / 2, y - h / 2, w, h)
     X0 -= 4; Y0 -= 4; X1 += 4; Y1 += 4; W = X1 - X0
-    return f'<svg class="fluxo {"lado" if deitado else "pe"}" viewBox="{X0:.1f} {Y0:.1f} {W:.1f} {Y1 - Y0:.1f}" style="max-width:{W:.0f}px" role="img" aria-label="{esc(o.get("cap", "") or "Fluxo")}">{"".join(s)}</svg>', W
+    return f'<svg class="fluxo {"lado" if deitado else "pe"}" viewBox="{X0:.1f} {Y0:.1f} {W:.1f} {Y1 - Y0:.1f}" style="max-width:{W:.0f}px" role="img" aria-label="{esc(o.get("cap", "") or _t("Fluxo"))}">{"".join(s)}</svg>', W
 
 def fluxo(nos, ligs, cap="", grupos=(), **o):
     """nos: {id: (coluna, linha, ícone, título, subtítulo, tipo[, link])}; ligs: ['a>b|rótulo|opções'].
     Opções: t tracejado, r vermelho, 2 dupla, u dá a volta."""
     L = []
     for x in ligs:
-        p = (x + "||").split("|"); a, b = p[0].split(">"); L.append((a.strip(), b.strip(), p[1].strip(), p[2]))
+        p = (x + "||").split("|"); a, b = p[0].split(">"); L.append((a.strip(), b.strip(), _t(p[1].strip()), p[2]))
         assert a.strip() in nos and b.strip() in nos, x
-    o["cap"] = cap; a, wa = _um(nos, L, grupos, True, o); p = o.get("pe")
+    tr = lambda ns: {k: (*n[:3], _t(n[3]), n[4] and _t(n[4]), *n[5:]) for k, n in ns.items()}
+    nos, grupos = tr(nos), [(_t(g), *r) for g, *r in grupos]
+    if o.get("pe") and "nos" in o["pe"]: o["pe"] = {**o["pe"], "nos": tr(o["pe"]["nos"])}
+    o["cap"] = _t(cap); a, wa = _um(nos, L, grupos, True, o); p = o.get("pe")
     b, _ = _um(p.get("nos", nos) if p else nos, L, grupos, False, {**o, **(p or {})})
     troca = min(900, max(400, round(wa * .80 / 50) * 50))  # abaixo desta largura, usa a versão em pé
     return figura(a + b, cap, f"t{troca}")
@@ -186,7 +191,7 @@ def quadros(itens, cols=3):
     return f'<div class="qs c{cols}">' + "".join(f'<div class="q">{f"<span class=\"qi k-{k}\">{icone(i)}</span>" if i else ""}<b>{rico(t)}</b><p>{rico(x)}</p></div>' for i, k, t, x in itens) + "</div>"
 def barras(itens, cap="", maxv=None):
     m = maxv or max(v for _, v, _, _ in itens)
-    return figura('<div class="bs">' + "".join(f'<div class="b"><span>{rico(r)}</span><i><u class="k-{k}" style="width:{max(v / m * 100, .6) if v else 0:.2f}%"></u></i><b>{t}</b></div>' for r, v, t, k in itens) + "</div>", cap)
+    return figura('<div class="bs">' + "".join(f'<div class="b"><span>{rico(r)}</span><i><u class="k-{k}" style="width:{max(v / m * 100, .6) if v else 0:.2f}%"></u></i><b>{_t(t)}</b></div>' for r, v, t, k in itens) + "</div>", cap)
 def grade(cab, lin, cap="", mono=False, solto=False):
     """Tabela de demonstração. Prefixos: + destaque, ! lido/quente, ~ apagado, # escondido, - ruim."""
     M = {"+": "m", "!": "h", "~": "d", "#": "x", "-": "z"}
@@ -195,30 +200,38 @@ def grade(cab, lin, cap="", mono=False, solto=False):
         return f'<{tg} class="{k}">{"&nbsp;" if k == "x" else rico(v[1:] if k else v)}</{tg}>'
     t = f'<div class="rola"><table class="gd{" mono" if mono else ""}">{"<thead><tr>" + "".join(c(x, "th") for x in cab) + "</tr></thead>" if cab else ""}<tbody>' + "".join("<tr>" + "".join(c(x) for x in l) + "</tr>" for l in lin) + "</tbody></table></div>"
     return t if solto else figura(t, cap)
+def celulas(s):
+    """'~parte_1 +dia' com cada célula traduzida; _ é o espaço dentro da célula."""
+    if s in DIC or (r := _t(s)) != s: return _t(s)
+    def uma(x):
+        k = x[:1] if x[:1] in "+!~-=" and len(x) > 1 else ""; return k + _t(x[len(k):].replace("_", " ")).replace(" ", "_")
+    return " ".join(uma(x) for x in s.split())
 def fita(linhas, cap=""):
     """Fileiras de células. linhas: [(rótulo, 'a +b !c ~d', nota)]."""
     M = {"+": "m", "!": "h", "~": "d", "-": "z", "=": "g"}
     o = ""
     for r, cel, nota in linhas:
-        o += f'<div class="fl"><span>{rico(r)}</span><div>' + "".join(f'<i class="{M.get(x[:1], "") if len(x) > 1 else ""}">{esc((x[1:] if x[:1] in M and len(x) > 1 else x).replace("_", " "))}</i>' for x in cel.split()) + f'</div>{f"<em>{rico(nota)}</em>" if nota else ""}</div>'
+        o += f'<div class="fl"><span>{rico(r)}</span><div>' + "".join(f'<i class="{M.get(x[:1], "") if len(x) > 1 else ""}">{esc((x[1:] if x[:1] in M and len(x) > 1 else x).replace("_", " "))}</i>' for x in celulas(cel).split()) + f'</div>{f"<em>{rico(nota)}</em>" if nota else ""}</div>'
     return figura(f'<div class="ft">{o}</div>', cap)
 def lados(*paineis, cap=""):
     """Painéis lado a lado: (título, tipo, html)."""
     return figura(f'<div class="ld n{len(paineis)}">' + "".join(f'<div class="p k-{k}"><h4>{rico(t)}</h4>{c}</div>' for t, k, c in paineis) + "</div>", cap)
 def conta(passos, cap=""):
-    return figura('<ol class="ct">' + "".join(f'<li{" class=\"fim\"" if i == len(passos) - 1 else ""}><span>{rico(a)}</span><code>{esc(b)}</code><b>{rico(c)}</b></li>' for i, (a, b, c) in enumerate(passos)) + "</ol>", cap)
+    return figura('<ol class="ct">' + "".join(f'<li{" class=\"fim\"" if i == len(passos) - 1 else ""}><span>{rico(a)}</span><code>{esc(_t(b))}</code><b>{rico(c)}</b></li>' for i, (a, b, c) in enumerate(passos)) + "</ol>", cap)
 def linha(itens, cap=""):
     """Linha do tempo: (quando, título, texto, tipo)."""
     return figura('<ol class="tl">' + "".join(f'<li><i class="k-{k}"></i><span>{rico(q)}</span><b>{rico(t)}</b><p>{rico(x)}</p></li>' for q, t, x, k in itens) + "</ol>", cap)
 def escolha(itens, cab=("Se você precisa de", "Use")):
-    return '<div class="es"><div class="eh"><span>' + cab[0] + "</span><span>" + cab[1] + "</span></div>" + "".join(f'<div class="el"><span>{rico(a)}</span><b class="k-{k}">{rico(b)}</b></div>' for a, b, k in itens) + "</div>"
+    return '<div class="es"><div class="eh"><span>' + _t(cab[0]) + "</span><span>" + _t(cab[1]) + "</span></div>" + "".join(f'<div class="el"><span>{rico(a)}</span><b class="k-{k}">{rico(b)}</b></div>' for a, b, k in itens) + "</div>"
 def texto(*ps): return "".join(f"<p>{rico(p)}</p>" for p in ps)
 def codigo(lang, src, cap=""):
     from pygments import lex
     from pygments.lexers import get_lexer_by_name
     from pygments.token import Token as K
+    if lang == "text": src = comentario(src)
     C = {K.Comment: "c", K.Keyword: "k", K.Literal.String: "s", K.Name.Tag: "k"}; o = ""
     for t, v in lex(src.strip("\n"), get_lexer_by_name(lang)):
+        if t in K.Comment: v = comentario(v)
         k = next((C[q] for q in C if t in q), None); o += f'<span class="{k}">{esc(v)}</span>' if k else esc(v)
     return figura(f"<pre>{o.rstrip()}</pre>", cap)
 SETAS = ('<svg width="0" height="0" style="position:absolute" aria-hidden="true"><defs><marker id="ponta" viewBox="0 0 10 10" refX="7" refY="5" markerWidth="8" markerHeight="8" orient="auto"><path class="pt" d="M2 1.500 7.500 5 2 8.500"/></marker>'
@@ -235,8 +248,8 @@ def seg(itens, cap=""):
 def colunas(vals, k="proc", rot=None, topo=lambda v: v):
     m = max(max(v) if isinstance(v, (list, tuple)) else v for v in vals); m = rot or m
     return '<div class="cl">' + "".join(f'<div><b>{topo(v) if i == 0 else ""}</b><i class="k-{k}" style="height:{max(2, v / m * 130):.0f}px"></i><span>{i + 1}</span></div>' for i, v in enumerate(vals)) + "</div>"
-def svg(w, h, corpo, cap=""): return f'<svg class="solto" viewBox="0 0 {w} {h}" style="max-width:{int(w * 1.22)}px" role="img" aria-label="{esc(cap)}">{corpo}</svg>'
-def tx(x, y, s, sz=14, a="start", c="nt"): return f'<text x="{x}" y="{y}" font-size="{sz}" text-anchor="{a}" class="{c}">{esc(s)}</text>'
+def svg(w, h, corpo, cap=""): return f'<svg class="solto" viewBox="0 0 {w} {h}" style="max-width:{int(w * 1.22)}px" role="img" aria-label="{esc(_t(cap))}">{corpo}</svg>'
+def tx(x, y, s, sz=14, a="start", c="nt"): return f'<text x="{x}" y="{y}" font-size="{sz}" text-anchor="{a}" class="{c}">{esc(_t(s))}</text>'
 
 # ---------- aba Exemplos, aprofundamento e glossário ----------
 EXEMPLOS, MAIS = {}, {}
@@ -258,9 +271,9 @@ def cod(arq, trecho):
 def saida(arq, parte):
     """Resultado real daquela parte, gravado por laboratorio/rodar_tudo.py."""
     t = open(f"{AQUI}/laboratorio/saidas/{arq}.txt", encoding="utf-8").read().split("@@ ")
-    return f'<pre class="res">{esc(next(x for x in t if x.split(chr(10))[0] == parte).split(chr(10), 1)[1].rstrip())}</pre>'
+    return f'<pre class="res">{esc(bloco(next(x for x in t if x.split(chr(10))[0] == parte).split(chr(10), 1)[1].rstrip()))}</pre>'
 def src(lang, texto): return _pinta(lang, texto)
-def fonte(nome, url): return f'<p class="fonte">Fonte: <a href="{esc(url)}">{esc(nome)}</a></p>'
-def tabela(cab, lin): return "<table><thead><tr>" + "".join(f"<th>{rico(c)}</th>" for c in cab) + "</tr></thead><tbody>" + "".join("<tr>" + "".join(f'<td data-l="{esc(re.sub("[`*]", "", h))}">{rico(c)}</td>' for h, c in zip(cab, l)) + "</tr>" for l in lin) + "</tbody></table>"
+def fonte(nome, url): return f'<p class="fonte">{_t("Fonte:")} <a href="{esc(url)}">{esc(_t(nome))}</a></p>'
+def tabela(cab, lin): return "<table><thead><tr>" + "".join(f"<th>{rico(c)}</th>" for c in cab) + "</tr></thead><tbody>" + "".join("<tr>" + "".join(f'<td data-l="{esc(re.sub("[`*]", "", _t(h)))}">{rico(c)}</td>' for h, c in zip(cab, l)) + "</tr>" for l in lin) + "</tbody></table>"
 def lista(*its): return "<ul>" + "".join(f"<li>{rico(i)}</li>" for i in its) + "</ul>"
 def passos(*its): return "<ol>" + "".join(f"<li>{rico(i)}</li>" for i in its) + "</ol>"

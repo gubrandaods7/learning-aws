@@ -6,14 +6,14 @@ tema("fundamentos", "Formatos e partição", "Quase toda decisão da prova sai d
   "br": (1, 1, "balde", "Bronze", "como chegou", "store"), "pr": (2, 1, "balde", "Prata", "limpo, sem repetição", "store"), "ou": (3, 1, "balde", "Ouro", "pronto para usar", "store"),
   "bi": (4, .5, "graf", "Painéis", None, "proc"), "ml": (4, 1.5, "ia", "Modelos", None, "proc")},
   ["b>br", "a>br", "q>br", "br>pr", "pr>ou", "ou>bi", "ou>ml"], "O caminho mais comum em um data lake. Cada camada fica no S3 e melhora o dado da anterior.", [("Data lake no S3", ["br", "pr", "ou"], "store")])),
-("CSV guarda por linha, Parquet guarda por coluna", "A mesma tabela de três vendas, do jeito que fica no arquivo. Para somar o valor por estado, em laranja está o que precisa ser lido.",
+("CSV guarda por linha, Parquet guarda por coluna", "A mesma tabela de três vendas, do jeito que fica no arquivo. Para somar o valor por estado, em laranja está o que precisa ser lido. Os cinco formatos, com exemplos, estão em [Formatos de arquivo](#fundamentos-6).",
  fita([("CSV", "!1 !SP !90 !2 !RJ !40 !3 !SP !70", "lê 9 de 9"), ("Parquet", "~1 ~2 ~3 !SP !RJ !SP !90 !40 !70", "lê 6 de 9")], "No Parquet, os ids ficam juntos e o leitor pula esse trecho inteiro.")),
 ("O efeito em uma tabela de verdade", "Medi a mesma pergunta em 2 milhões de linhas: quanto SP movimentou em um dia. A resposta é igual nos três casos.",
  barras([("CSV", 152.6, "152,6 MB", "n"), ("Parquet, 3 colunas", 7.2, "7,2 MB", "proc"), ("Parquet, pasta do dia", .5, "0,5 MB", "proc")], "Dados lidos do disco. No Athena, isso é o que você paga.")),
-("Três formas de guardar dados para análise", "", quadros([
+("Três formas de guardar dados para análise", "Compare os três com exemplos em [Lake, warehouse e lakehouse](#fundamentos-17).", quadros([
   ("balde", "store", "Data lake", "S3 com arquivos de qualquer formato. Barato e flexível, mas sem transação: fácil virar bagunça."),
-  ("db", "proc", "Data warehouse", "Redshift com tabelas modeladas. Rápido para BI, com regras na entrada. Custa mais por TB."),
-  ("tab", "gov", "Lakehouse", "S3 com Iceberg. O preço do lake com o controle de tabela do warehouse: atualizar, apagar, voltar no tempo.")])),
+  ("db", "proc", "Data warehouse", "Redshift com tabelas modeladas. Rápido para BI, com regras na entrada. O que pesa na conta é a computação."),
+  ("tab", "gov", "Lakehouse", "S3 com Iceberg. O armazenamento do lake com o controle de tabela do warehouse: atualizar, apagar, voltar no tempo.")])),
 ("Com que urgência?", "", escolha([("Fechamento diário, relatório de ontem", "Lote: Glue, EMR, COPY", "proc"), ("Painel atualizado em minutos", "Microlote: Firehose, Glue Streaming", "move"), ("Bloquear uma fraude agora", "Streaming: Kinesis, Flink", "bad")], ("A situação", "O modo"))),
 kw="csv parquet orc avro lake warehouse lakehouse lote streaming idempotencia replay amostragem dag grafo")
 # ---------------------------------------------------------------- 2

@@ -1,6 +1,6 @@
 # AWS Data Engineer visual
 
-Site de estudo em português para a certificação **AWS Certified Data Engineer – Associate (DEA-C01)**. São 24 temas numerados, cada um com quatro páginas:
+Site de estudo em português e em inglês para a certificação **AWS Certified Data Engineer – Associate (DEA-C01)**. São 24 temas numerados, cada um com quatro páginas:
 
 1. **Entender:** fluxogramas e exemplos desenhados, com pouco texto
 2. **Detalhes:** a parte técnica, do essencial ao funcionamento interno, com limites, custos, erros comuns e pegadinhas
@@ -9,6 +9,8 @@ Site de estudo em português para a certificação **AWS Certified Data Engineer
 
 São 96 páginas em sequência, e toda seção tem número (4.1, 4.2 e assim por diante). Os termos sublinhados com pontinhos levam à seção que os explica, e o glossário reúne todos.
 
+O botão **PT | EN**, no alto do menu, troca o site inteiro de língua: textos, desenhos, questões, busca e glossário. Você continua na mesma seção, e o progresso é o mesmo nas duas. Nomes de tabelas, colunas e arquivos ficam em português nas duas, porque são os dos programas do laboratório.
+
 A página inicial mostra o que estudar no dia, quantos dias faltam para a prova e a página em que você parou.
 
 Além dos temas:
@@ -16,7 +18,7 @@ Além dos temas:
 | Página | O que tem |
 |---|---|
 | Mapa da prova | As 120 habilidades do guia oficial, cada uma ligada às seções que a explicam, e o painel **Estou pronto?** |
-| Questões e simulados | 273 questões originais. Três simulados de 65 questões com cronômetro, um em português e dois em inglês, e treino sorteado |
+| Questões e simulados | 273 questões originais. Três simulados de 65 questões com cronômetro, e treino sorteado. Em português, o primeiro tem o enunciado traduzido e os outros dois ficam em inglês; na versão em inglês, tudo é em inglês |
 | Laboratórios | Sete práticas em uma conta da AWS, passo a passo, mais a preparação da conta |
 | Tabela de decisões | 80 sinais de enunciado e a resposta que costumam pedir |
 | Serviços da prova | Os 75 serviços do escopo, para que servem e onde estudar, mais a lista do que fica de fora |
@@ -34,8 +36,8 @@ Na mesma pasta:
 | Arquivo | O que é |
 |---|---|
 | `docs/index.html` | O site |
-| `docs/guia-visual.pdf` | Os mesmos 24 temas em 68 páginas, para imprimir |
-| `docs/aula-fundamentos.html` | Aula interativa sobre formatos, partições e processamento |
+| `docs/guia-visual.pdf` | Os mesmos 24 temas em 68 páginas, para imprimir (só em português) |
+| `docs/aula-fundamentos.html` | Aula interativa sobre formatos, partições e processamento (só em português) |
 
 ## Laboratório no seu computador
 
@@ -65,7 +67,7 @@ Os arquivos de `laboratorio/aws/` são outra coisa: programas, políticas e mode
 
 1. Edite o conteúdo:
    - desenhos e exemplos: `temas/a_guardar.py`, `temas/b_mover.py` ou `temas/c_operar.py`
-   - parte técnica: `detalhes/NN-tema.html` (o essencial) e `profundo/NN-tema.md` (o restante). Entre chaves, no título, vão as habilidades do guia que a seção cobre
+   - parte técnica: `detalhes/NN-tema.html` (o essencial) e `profundo/NN-tema.md` (o restante). Quando o tema já foi todo desenhado, como o S3, o primeiro fica vazio e tudo vai no segundo. Entre chaves, no título, vão as habilidades do guia que a seção cobre
    - questões: `questoes/temas.md`, `questoes/simulado-1.md`, `questoes/simulado-2.md` e `questoes/simulado-3.md`
    - laboratórios na AWS: `roteiros/lab-N.md`
    - serviços, inglês e dia da prova: `paginas/`; tabela de decisões: `dados/decisoes.json`
@@ -79,6 +81,16 @@ Os arquivos de `laboratorio/aws/` são outra coisa: programas, políticas e mode
 pip install -r requirements.txt
 python3 montar.py
 ```
+
+### A versão em inglês
+
+Escreva sempre em português. `montar.py` monta o site duas vezes e troca cada frase pela tradução guardada em `traducao/en.json`. Frase nova ou alterada fica em português na versão em inglês até ganhar a sua tradução, e o programa avisa:
+
+1. Rode `python3 montar.py`. As frases sem par vão para `traducao/falta.txt`, uma por linha, na forma `número|frase`.
+2. Escreva um arquivo com `número|tradução`. Use `número|=` quando o texto é igual nas duas línguas.
+3. Rode `python3 lingua.py ARQUIVO` e monte o site de novo.
+
+Para corrigir uma tradução, mude direto em `traducao/en.json`. Números, datas curtas e horários passam sozinhos para o formato inglês.
 
 Um fluxograma é uma lista de caixas e setas. O mesmo desenho sai deitado no computador e em pé no celular:
 

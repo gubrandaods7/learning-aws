@@ -1,7 +1,7 @@
 """Lê profundo/*.md e devolve as seções que completam a página Detalhes.
 
 Formato de cada arquivo (NN-tema.md):
-  # Grupo                     separa as seções em partes
+  # Grupo                     separa as seções em partes; com ^ no nome, vem antes de O essencial
   ## Título {1.1.1 2.3.4}     seção; entre chaves, as habilidades do guia da prova que ela cobre
   texto, - lista, 1. lista, | tabela | com o cabeçalho na primeira linha |
   ```sql ... ```              código pintado na linguagem indicada

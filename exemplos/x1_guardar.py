@@ -20,17 +20,7 @@ ex("fundamentos",
  "Os mesmos 600 mil pedidos, primeiro em um arquivo e depois em 3 mil. A consulta é igual.",
  saida("01_fundamentos", "pequenos"),
  "Cada arquivo custa abrir, ler o rodapé e fechar. No S3 ainda há uma chamada de rede por arquivo, então a diferença cresce."))
-mais("fundamentos",
-("Por dentro do Parquet",
- "Um arquivo Parquet é dividido em **grupos de linhas**, e cada grupo guarda uma coluna de cada vez. No fim do arquivo, o rodapé anota o menor e o maior valor de cada coluna em cada grupo.",
- "Por isso `WHERE valor > 400` pula grupos inteiros sem ler: se o maior valor do grupo é 380, nada ali serve. O nome disso é **predicate pushdown**, e funciona melhor quando os dados foram gravados em ordem."),
-("Qual compressão usar",
- tabela(("Compressão", "Tamanho", "Velocidade", "Quando"), [("Snappy", "Médio", "Rápida", "Padrão do Parquet. Dado lido com frequência"), ("Zstandard", "Pequeno", "Boa", "Bom equilíbrio, comum em tabelas Iceberg"), ("Gzip", "Pequeno", "Lenta", "Arquivo morto e troca de CSV"), ("Bzip2", "Muito pequeno", "Muito lenta", "Texto que precisa ser dividido entre tarefas")]),
- "A pegadinha: um **CSV em gzip não se divide**. Um arquivo de 10 GB vira uma tarefa só, por maior que seja o cluster. Parquet com qualquer compressão se divide, porque cada grupo de linhas é comprimido à parte."),
-("Quando o schema muda",
- "A origem sempre muda sem avisar. O que importa é saber o que quebra:",
- lista("**Coluna nova e opcional:** não quebra, e os arquivos antigos devolvem nulo. Em CSV, ela precisa entrar no **fim**, porque o Athena lê pela posição.", "**Coluna renomeada:** no Parquet, que o Athena lê pelo nome, uma sumiu e outra apareceu. No CSV, só muda o rótulo.", "**Tipo trocado** (número para texto): a leitura falha ou vira nulo."),
- "Em streaming, o **Glue Schema Registry** barra a mudança incompatível antes de o produtor publicar. O modo `BACKWARD`, o mais usado, garante que o consumidor novo lê os dados antigos."))
+mais("fundamentos")                                                      # formatos e lake estão em profundo/01-fundamentos.md
 # ---------------------------------------------------------------- 2
 ex("s3",
 ("Caso real: o Itaú cortou cerca de 26% do custo de armazenamento",
@@ -49,21 +39,13 @@ ex("s3",
  "São dois passos: tirar a marca e copiar a versão boa para o topo.",
  cod("02_s3.py", "recuperar"), saida("02_s3", "depois"),
  "As versões antigas continuam sendo cobradas. Por isso o versionamento anda junto com `NoncurrentVersionExpiration` no lifecycle."))
-mais("s3",
-("O que o S3 garante quando dois gravam juntos",
- "Depois que uma gravação é confirmada, qualquer leitura já vê o objeto novo. Não é preciso esperar, e a listagem também já o mostra. Material antigo fala em “consistência eventual”: isso acabou em 2020.",
- "Mas o S3 **não tem trava**. Se dois jobs gravam a mesma chave, vale o último. Para evitar, use a gravação condicional (`If-None-Match`), que falha se o objeto já existe, ou uma tabela Iceberg, que controla concorrência."),
-("Descobrir o que arquivar",
- tabela(("Ferramenta", "Responde", "Formato"), [("S3 Storage Lens", "Como está o uso em todas as contas?", "Painel pronto"), ("S3 Inventory", "Quais objetos existem, e de que tamanho?", "Arquivo diário ou semanal, para consultar no Athena"), ("Análise de classe de armazenamento", "A partir de que idade ninguém mais lê?", "Relatório por bucket ou prefixo"), ("Logs de acesso ou eventos de dados", "Quem leu este objeto?", "Registro por acesso")])),
-("Emprestar um arquivo sem abrir o bucket",
- "Uma **URL pré-assinada** dá acesso a um objeto por tempo limitado, com as permissões de quem assinou. Serve para o cliente baixar um relatório ou enviar um arquivo grande direto ao S3, sem passar pela sua API.",
- "Para mudar milhões de objetos que já existem (copiar, etiquetar, restaurar), use o **S3 Batch Operations**. O lifecycle só age com o passar do tempo."))
+mais("s3")                                                               # tudo em profundo/02-s3.md
 # ---------------------------------------------------------------- 3
 ex("iceberg",
 ("Caso real: por que a Netflix criou o Iceberg",
  "Em 2017 a Netflix já mantinha centenas de milhares de tabelas no S3, algumas com milhões de partições, no modelo de pastas do Hive. Três dores apareciam juntas: planejar a consulta demorava, uma gravação no meio do caminho podia estragar a tabela e motores diferentes não conseguiam se coordenar.",
  "A raiz era a mesma. No modelo de pastas, a tabela é “tudo o que estiver neste diretório”, e ninguém sabe se a lista está completa. O Iceberg trocou a pasta por uma **lista explícita de arquivos**, que muda de uma vez só. Em 2018 o projeto foi doado à Apache.",
- lados(("Tabela é a pasta", "bad", fita([("job", "+parte1 +parte2 ~parte3", "")]).replace('<figure class="fig ">', "").replace("</figure>", "") + "<p>Quem lê agora vê duas partes de três.</p>"), ("Tabela é a lista", "store", fita([("job", "~parte1 ~parte2 ~parte3", ""), ("lista", "=v7", "")]).replace('<figure class="fig ">', "").replace("</figure>", "") + "<p>Quem lê continua na v7 até a v8 ficar pronta.</p>"), cap="O mesmo job no meio da gravação."),
+ lados(("Tabela é a pasta", "bad", fita([("job", "+parte1 +parte2 ~parte3", "")]).replace('<figure class="fig ">', "").replace("</figure>", "") + texto("Quem lê agora vê duas partes de três.")), ("Tabela é a lista", "store", fita([("job", "~parte1 ~parte2 ~parte3", ""), ("lista", "=v7", "")]).replace('<figure class="fig ">', "").replace("</figure>", "") + texto("Quem lê continua na v7 até a v8 ficar pronta.")), cap="O mesmo job no meio da gravação."),
  fonte("AWS, guia de arquiteturas abertas com Iceberg", "https://aws.amazon.com/data/resources/open-data-architecture-apache-iceberg-guide/"), fonte("Apache Iceberg, especificação do formato", "https://iceberg.apache.org/spec/")),
 ("Na prática: cada gravação é um snapshot",
  "Uma tabela de pedidos recebe duas cargas e uma correção. O `upsert` é o `MERGE` em Python: atualiza o pedido 2 e inclui o 4.",
@@ -75,16 +57,7 @@ ex("iceberg",
  cod("03_iceberg.py", "voltar"), saida("03_iceberg", "voltou"),
  "Criar uma coluna só mexe nos metadados. Nenhum arquivo é regravado, mesmo em uma tabela de terabytes.",
  cod("03_iceberg.py", "coluna"), saida("03_iceberg", "coluna")))
-mais("iceberg",
-("As camadas de metadados",
- "Entre o catálogo e o dado há uma corrente de arquivos pequenos. Cada camada permite pular trabalho na de baixo.",
- tabela(("Camada", "Guarda", "Serve para"), [("Catálogo", "Qual é o arquivo de metadados atual", "Trocar de versão em um passo só"), ("Arquivo de metadados", "Schema, partições e lista de snapshots", "Viagem no tempo e evolução"), ("Lista de manifestos", "Os manifestos de um snapshot, com a faixa de partições", "Pular manifestos inteiros"), ("Manifesto", "Arquivos de dados, com mínimo e máximo por coluna", "Pular arquivos sem abrir")])),
-("Copiar ao gravar ou juntar ao ler",
- "Arquivo no S3 não se edita. Para um `UPDATE`, o Iceberg tem duas saídas:",
- tabela(("", "Copy-on-write", "Merge-on-read"), [("Ao gravar", "Regrava o arquivo inteiro com a linha nova", "Grava um arquivo pequeno que anula a linha antiga"), ("Gravação", "Lenta", "Rápida"), ("Leitura", "Rápida", "Mais lenta, junta os dois na hora"), ("Combina com", "Poucas mudanças e muita consulta", "Mudança constante, como CDC")]),
- "O Athena grava no modo merge-on-read. Se a tabela recebe muito `UPDATE`, o `OPTIMIZE` é o que devolve a velocidade."),
-("Dois jobs na mesma tabela",
- "O Iceberg aposta que não haverá conflito. Cada job trabalha à parte e, na hora de publicar, confere se a versão atual ainda é aquela de onde partiu. Se mudou, ele refaz a publicação; se os dois mexeram nos mesmos arquivos, um falha com erro de commit. A saída é repetir o job ou separar os dois por partição."))
+mais("iceberg")                                                          # tudo em profundo/03-iceberg.md
 # ---------------------------------------------------------------- 4
 ex("dynamodb",
 ("Caso real: 192 milhões de pedidos por segundo",
@@ -103,15 +76,7 @@ ex("dynamodb",
  "Distribuí 20 mil gravações em 4 partições, com três chaves diferentes. Cada número é o que uma partição recebeu.",
  saida("04_dynamodb", "quente"),
  "Com `situacao`, uma partição leva 95%. O sufixo já ajuda, mas com só 10 valores a sorte ainda pesa. `cliente` resolve sem truque."))
-mais("dynamodb",
-("Por dentro da partição",
- lista("Uma partição guarda até **10 GB** e entrega até 3.000 unidades de leitura e 1.000 de gravação por segundo.", "Um item tem no máximo **400 KB**. O que for maior vai para o S3, e o item guarda o endereço.", "A **capacidade adaptativa** dá mais vazão à partição que precisa e pode isolar um item muito acessado. Ela ajuda com o desequilíbrio, mas não passa do teto de uma partição.", "O que sobra da capacidade provisionada fica guardado por até 5 minutos, para absorver um pico curto.")),
-("O que o Streams entrega",
- "Ao ligar o Streams, você escolhe quanto de cada mudança quer receber:",
- tabela(("Visão", "Traz", "Use para"), [("`KEYS_ONLY`", "Só a chave", "Avisar que mudou"), ("`NEW_IMAGE`", "O item depois da mudança", "Manter uma cópia ou um índice de busca"), ("`OLD_IMAGE`", "O item antes", "Guardar o que foi apagado"), ("`NEW_AND_OLD_IMAGES`", "Os dois", "Auditoria e comparação")]),
- "As mudanças de um mesmo item chegam em ordem. Para guardar por mais de 24 horas ou ter muitos consumidores, mande para o Kinesis Data Streams."),
-("Mais de uma região",
- "Tabelas globais replicam a tabela entre regiões, e todas aceitam gravação. Se duas regiões mudam o mesmo item ao mesmo tempo, vale a última gravação. Se a questão exige leitura forte entre regiões ou RPO zero, existe o modo de **consistência forte** (MRSC), com três regiões e gravação mais lenta. Tabela global é a resposta para “leitura e gravação locais em vários países” e para continuar no ar se uma região cair."))
+mais("dynamodb")                                                         # tudo em profundo/04-dynamodb.md
 # ---------------------------------------------------------------- 5
 ex("rds",
 ("Caso real: a Amazon distribuiu 7.500 bancos por tipo de uso",
@@ -130,13 +95,7 @@ ex("rds",
  cod("05_rds.py", "deadlock"), saida("05_rds", "deadlock"),
  "O PostgreSQL percebe o ciclo e desfaz uma. A correção é combinar uma ordem: todo mundo trava primeiro a conta de menor número.",
  cod("05_rds.py", "ordem"), saida("05_rds", "ordem")))
-mais("rds",
-("Quatro formas de ter cópia, quatro motivos",
- tabela(("Recurso", "Para quê", "Dá para ler dela?", "Replicação"), [("Multi-AZ, uma reserva", "Continuar se a zona cair", "Não", "Síncrona"), ("Multi-AZ em cluster, duas reservas", "Cair rápido e aliviar leitura", "Sim", "Semissíncrona"), ("Réplica de leitura", "Aliviar relatórios", "Sim", "Assíncrona, com atraso"), ("Aurora Global Database", "Outra região: desastre e leitura local", "Sim", "Assíncrona, em geral abaixo de 1 s")]),
- "A pegadinha clássica: “os relatórios deixam o banco lento” pede réplica de leitura. Multi-AZ de uma reserva não ajuda, porque ela fica parada."),
-("Backup: voltar a um minuto exato",
- "O backup automático permite restaurar para qualquer segundo dentro da retenção, que vai até **35 dias**. Ele some junto com a instância, a menos que você peça para manter. O snapshot manual fica até você apagar e pode ser copiado para outra região ou conta.",
- "Restaurar sempre cria um banco novo, com outro endereço. A aplicação precisa ser apontada para ele."))
+mais("rds")                                                              # tudo em profundo/05-rds.md
 # ---------------------------------------------------------------- 6
 ex("redshift-arquitetura",
 ("Caso real: a Nasdaq chegou a 70 bilhões de registros por dia",
@@ -154,18 +113,12 @@ ex("redshift-arquitetura",
  "O mesmo milhão de linhas, dividido em 100 blocos. Quero 7 dias do ano.",
  saida("06_redshift_chaves", "sort"),
  "Com as datas em ordem, só 3 blocos contêm aqueles dias. Fora de ordem, todo bloco tem um pouco de cada dia, e o mínimo e o máximo não ajudam em nada."))
-mais("redshift-arquitetura",
-("Nó, slice e bloco",
- "O cluster se divide em nós, cada nó em **slices**, e cada slice guarda a sua parte em blocos de **1 MB**, um conjunto por coluna. Todo slice trabalha ao mesmo tempo.",
- "Para cada bloco, o Redshift mantém na memória o menor e o maior valor. É o **mapa de zonas**, e é ele que faz a sort key funcionar."),
-("O que o Redshift já faz sozinho",
- lista("**Otimização automática de tabela:** com `DISTSTYLE AUTO` e `SORTKEY AUTO`, ele observa as consultas e muda as chaves.", "**Compressão:** `ENCODE AUTO` escolhe por coluna. O padrão é AZ64 para números e datas e LZO para texto. Zstandard comprime bem textos longos e variados.", "**Cache de resultado:** a mesma consulta, sem mudança nos dados, volta na hora e não usa o cluster.", "**VACUUM e ANALYZE** rodam em segundo plano, quando há folga."),
- "Na prova, “menor esforço” costuma apontar para o automático. “A equipe conhece bem o padrão de JOIN” aponta para a chave manual."))
+mais("redshift-arquitetura")                                             # tudo em profundo/06-redshift-arquitetura.md
 # ---------------------------------------------------------------- 7
 ex("redshift-uso",
 ("Caso real: consultar sem carregar",
  "Na mesma história da Nasdaq, um ganho veio de parar de carregar parte dos dados. Com o **Redshift Spectrum**, a equipe passou a consultar 15 TB direto no S3 logo depois da gravação, sem etapa de carga.",
- lados(("Antes", "n", "<p>S3, depois <b>COPY</b>, depois consulta. O relatório espera a carga terminar.</p>"), ("Com Spectrum", "store", "<p>S3 e consulta. O dado recente e muito usado ainda pode morar no Redshift.</p>")),
+ lados(("Antes", "n", texto("S3, depois **COPY**, depois consulta. O relatório espera a carga terminar.")), ("Com Spectrum", "store", texto("S3 e consulta. O dado recente e muito usado ainda pode morar no Redshift."))),
  "**O que levar daqui:** o padrão é quente dentro, frio fora. O último mês fica no Redshift, o histórico fica no S3, e uma view une os dois.",
  src("sql", "CREATE VIEW vendas_tudo AS\nSELECT * FROM vendas_recentes              -- no Redshift\nUNION ALL\nSELECT * FROM lake.vendas_historico        -- no S3, pelo Spectrum\nWITH NO SCHEMA BINDING;"),
  fonte("AWS Big Data Blog", "https://aws.amazon.com/blogs/big-data/get-maximum-value-out-of-your-cloud-data-warehouse-with-amazon-redshift")),
@@ -175,14 +128,9 @@ ex("redshift-uso",
  "Repare no `DISTINCT` da tabela de preparo. Sem ele, duas linhas com o mesmo `id` fariam o `MERGE` falhar ou duplicar, porque o Redshift não aplica chave primária."),
 ("Na prática: a carga que parou no meio",
  "O `COPY` terminou com erro às 3h. Este é o roteiro, na ordem:",
- passos("`SYS_LOAD_HISTORY` mostra se o comando rodou e quantas linhas entraram.", "`SYS_LOAD_ERROR_DETAIL` mostra arquivo, linha, coluna e o valor que quebrou.", "Se o problema é uma coluna nova no arquivo, acerte a tabela. Se são poucas linhas ruins, use `MAXERROR` e guarde as rejeitadas.", "Rode de novo com o mesmo `MANIFEST`. Ele garante que entram os mesmos arquivos, nem mais nem menos."),
+ passos("`SYS_LOAD_HISTORY` mostra se o comando rodou e quantas linhas entraram.", "`SYS_LOAD_ERROR_DETAIL` mostra arquivo, linha, coluna e o valor que quebrou.", "Se o problema é uma coluna nova no arquivo, acerte a tabela. Se são poucas linhas ruins em um arquivo de texto, use `MAXERROR` e guarde as rejeitadas. Parquet não aceita essa opção.", "Rode de novo com o mesmo `MANIFEST`. Ele garante que entram os mesmos arquivos, nem mais nem menos."),
  src("sql", "SELECT file_name, line_number, column_name, error_message\nFROM sys_load_error_detail\nWHERE start_time > dateadd(hour, -6, getdate())\nORDER BY start_time DESC LIMIT 20;")))
-mais("redshift-uso",
-("Carregar sem agendar",
- tabela(("Recurso", "Faz", "Sinal na questão"), [("Cópia automática (`COPY JOB`)", "Carrega cada arquivo novo que chega a um prefixo do S3", "“Sem orquestrador, assim que o arquivo chega”"), ("Zero-ETL", "Replica Aurora, RDS, DynamoDB e outras origens", "“Análise quase em tempo real do banco da aplicação”"), ("Ingestão de streaming", "View materializada que lê Kinesis ou MSK", "“Segundos, sem passar pelo S3”"), ("Consultas agendadas", "Roda SQL por horário, com o EventBridge", "“Atualizar uma tabela toda madrugada”")])),
-("Impedir a consulta que derruba todo mundo",
- "Regras de monitoramento do WLM vigiam cada consulta e agem quando passa do limite: registrar, mudar a prioridade ou **cancelar**. Um exemplo comum é cancelar a que gera mais de 1 bilhão de linhas em um `JOIN`, sinal de condição esquecida.",
- "Para separar de vez, dê um warehouse a cada equipe. Com **data sharing**, todos leem os mesmos dados, e o relatório pesado de um não afeta o painel do outro."))
+mais("redshift-uso")                                                     # tudo em profundo/07-redshift-uso.md
 # ---------------------------------------------------------------- 8
 ex("vetores",
 ("Caso real: mais de 100 modelos em uma compra no iFood",
@@ -197,9 +145,4 @@ ex("vetores",
  "A semelhança de cosseno mede o ângulo entre dois vetores: 1 é a mesma direção, 0 é nada em comum. Usei vetores de brinquedo, com três posições que significam cancelar, pagar e entregar.",
  cod("08_vetores.py", "cosseno"), saida("08_vetores", "cosseno"),
  "Pergunta: “como cancelo meu plano?”. O documento certo não tem nenhuma palavra em comum com ela e mesmo assim fica em primeiro. Em um modelo de verdade são centenas ou milhares de posições, e nenhuma tem nome."))
-mais("vetores",
-("Escolher o tamanho do pedaço",
- tabela(("Estratégia", "Como corta", "Quando"), [("Tamanho fixo", "A cada N tokens, com sobra", "Começo de projeto, texto corrido"), ("Hierárquica", "Pedaços pequenos para achar, grandes para responder", "Manuais e contratos longos"), ("Semântica", "Onde o assunto muda", "Texto que mistura temas; custa mais para processar"), ("Sem corte", "Um documento, um vetor", "Textos já curtos, como perguntas frequentes")]),
- "Pedaço grande demais dilui o assunto. Pequeno demais perde o contexto."),
-("Melhorar uma busca que erra",
- lista("**Filtro por metadado:** limite a busca a `pais = BR` e `vigente = sim` antes de comparar vetores. É também o jeito de respeitar permissão.", "**Busca híbrida:** some a busca por palavra. Vetor é ruim com código de produto e número de processo.", "**Reordenação (rerank):** um segundo modelo lê os 50 melhores e escolhe os 5 que vão para a resposta.", "**Reprocessar quando muda:** se trocar o modelo de embedding, refaça todos os vetores. Vetores de modelos diferentes não se comparam.")))
+mais("vetores")                                                          # tudo em profundo/08-vetores.md

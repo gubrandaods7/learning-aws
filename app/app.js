@@ -1,27 +1,34 @@
-{
+/* As duas línguas estão na página: a que aparece fica em <main>, a outra em <template>. Trocar guarda uma,
+   põe a outra e chama app() de novo. O progresso (est) é um só. */
+const PROGRESSO = {}, PARTES = {}, CHL = "aws-visual-lingua";
+function app(LING, sinal) {
 const $ = (s, e = document) => e.querySelector(s), $$ = (s, e = document) => [...e.querySelectorAll(s)];
 const temas = $$("main > section[data-tema]"), ids = temas.map(t => t.dataset.tema);
-const termos = JSON.parse($("#termos").textContent);
+const dado = n => JSON.parse($(`#${n}-${LING}`).textContent), ING = LING === "en";
+const TEXTOS = dado("textos"), T = (s, ...v) => (TEXTOS[s] || s).replace(/\{(\d)\}/g, (_, k) => v[k]);
+const ouve = (alvo, ev, f, o) => alvo.addEventListener(ev, f, { ...o, signal: sinal });
+const termos = dado("termos");
 const nome = id => $(`#menu a[data-id="${id}"] span`).textContent;
 const soltas = $$("main > section:not([data-tema])").map(s => s.id.slice(2)), labs = soltas.filter(s => /^lab-\d$/.test(s));
 const esc = s => String(s).replace(/[&<>"']/g, c => "&#" + c.charCodeAt(0) + ";");
-const cron = JSON.parse($("#cronograma").textContent).map(([dia, titulo, horas, tipo, tem]) => ({ dia, titulo, horas, tipo, tem }));
+const cron = dado("cronograma").map(([dia, titulo, horas, tipo, tem]) => ({ dia, titulo, horas, tipo, tem }));
 
 /* ---------- datas (sempre no horário local) ---------- */
-const SEM = ["domingo", "segunda", "terça", "quarta", "quinta", "sexta", "sábado"];
-const MES = ["jan", "fev", "mar", "abr", "mai", "jun", "jul", "ago", "set", "out", "nov", "dez"];
+const SEM = ING ? ["Sunday", "Monday", "Tuesday", "Wednesday", "Thursday", "Friday", "Saturday"] : ["domingo", "segunda", "terça", "quarta", "quinta", "sexta", "sábado"];
+const MES = ING ? ["Jan", "Feb", "Mar", "Apr", "May", "Jun", "Jul", "Aug", "Sep", "Oct", "Nov", "Dec"] : ["jan", "fev", "mar", "abr", "mai", "jun", "jul", "ago", "set", "out", "nov", "dez"];
 const data = s => { const [a, m, d] = s.split("-").map(Number); return new Date(a, m - 1, d); };
 const texto = d => `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, "0")}-${String(d.getDate()).padStart(2, "0")}`;
-const curta = s => { const d = data(s); return `${SEM[d.getDay()].slice(0, 3)}, ${d.getDate()}/${MES[d.getMonth()]}`; };
-const longa = s => { const d = data(s); return `${SEM[d.getDay()]}, ${d.getDate()}/${MES[d.getMonth()]}`; };
-const tempo = h => h ? `${Math.floor(h) ? Math.floor(h) + "h" : ""}${h % 1 ? Math.round(h % 1 * 60) + (Math.floor(h) ? "" : " min") : ""}` : "livre";
+const diames = d => ING ? `${MES[d.getMonth()]} ${d.getDate()}` : `${d.getDate()}/${MES[d.getMonth()]}`;
+const curta = s => { const d = data(s); return `${SEM[d.getDay()].slice(0, 3)}, ${diames(d)}`; };
+const longa = s => { const d = data(s); return `${SEM[d.getDay()]}, ${diames(d)}`; };
+const tempo = h => h ? `${Math.floor(h) ? Math.floor(h) + "h" : ""}${h % 1 ? Math.round(h % 1 * 60) + (Math.floor(h) ? "" : " min") : ""}` : T("livre");
 const faltam = (a, b) => Math.round((data(b) - data(a)) / 864e5);
 
 /* ---------- temas estudados ----------
    Fica no navegador. Quando a página abre pelo Claude, também sincroniza entre aparelhos. */
 const CH = "aws-visual-v1";
-let est = {}, col = null;
-try { est = JSON.parse(localStorage.getItem(CH)) || {}; } catch { }
+const est = PROGRESSO; let col = null;
+try { Object.assign(est, JSON.parse(localStorage.getItem(CH))); } catch { }
 const guarda = () => { try { localStorage.setItem(CH, JSON.stringify(est)); } catch { } };
 const feito = id => !!est[id]?.feito;
 const voando = new Set(), PAG = "_pagina";
@@ -46,27 +53,28 @@ function pinta() {
   for (const id of ids) {
     const f = feito(id); n += f;
     $$(`[data-id="${id}"]`).forEach(a => a.classList.toggle("feito", f));
-    for (const b of $$(`#p-${id} :is(.cab,.fim) .feitobt`)) { b.setAttribute("aria-pressed", f); $("span", b).textContent = f ? "Estudado" : "Marcar como estudado"; }
+    for (const b of $$(`#p-${id} :is(.cab,.fim) .feitobt`)) { b.setAttribute("aria-pressed", f); $("span", b).textContent = f ? T("Estudado") : T("Marcar como estudado"); }
     $(`#prog i[data-t="${id}"]`).className = f ? "sim" : "";
   }
   for (const id of labs) {
     const f = feito(id);
     $$(`[data-id="${id}"]`).forEach(a => a.classList.toggle("feito", f));
-    for (const b of $$(`#p-${id} :is(.cab,.fim) .feitobt`)) { b.setAttribute("aria-pressed", f); $("span", b).textContent = f ? "Feito" : "Marcar como feito"; }
+    for (const b of $$(`#p-${id} :is(.cab,.fim) .feitobt`)) { b.setAttribute("aria-pressed", f); $("span", b).textContent = f ? T("Feito") : T("Marcar como feito"); }
   }
   pronto();
   const c = $("#cont"), p = est[PAG]?.pag, a = p && $(`.abas a[href="#${CSS.escape(p)}"]`);
   c.href = "#" + (a ? p : ids[0]);
-  c.textContent = a ? `Continuar em ${ids.indexOf(a.closest("section").dataset.tema) + 1}. ${nome(a.closest("section").dataset.tema)}: ${a.textContent}` : "Começar pela página 1";
-  $("#quantos").textContent = n === ids.length ? "Os 24 temas estudados" : `${n} de ${ids.length} temas estudados`;
+  c.textContent = a ? T("Continuar em {0}. {1}: {2}", ids.indexOf(a.closest("section").dataset.tema) + 1, nome(a.closest("section").dataset.tema), a.textContent) : T("Começar pela página 1");
+  $("#quantos").textContent = n === ids.length ? T("Os 24 temas estudados") : T("{0} de {1} temas estudados", n, ids.length);
 }
 (async () => {
   try {
     const [db, user] = await Promise.all([window.claude?.use?.("db"), window.claude?.use?.("user")]);
     const eu = db && user && await user.id();
-    if (!eu) return;
+    if (!eu || sinal.aborted) return;
     col = db.collection("data/users/" + eu);
-    col.onSnapshot(s => {
+    const para = col.onSnapshot(s => {
+      if (sinal.aborted) return;
       for (const d of s.docs) {
         const v = d.data();
         if (est[d.id] && est[d.id].em >= v.em) continue;
@@ -80,6 +88,7 @@ function pinta() {
       if (!$("#p-simulado").hidden && !$("#p-simulado .qt")) simulado(simAtual);
       if (!s.metadata?.fromCache) for (const id in est) if (est[id].pend) envia(id);
     }, () => { });
+    if (typeof para === "function") sinal.addEventListener("abort", para);
   } catch { }
 })();
 
@@ -87,26 +96,26 @@ function pinta() {
 let diaPintado = "";
 function cartao(x, hj) {
   const t = x.tem[0], tag = t ? "a" : "div", h = x.dia === hj;
-  return `<${tag}${t ? ` href="#${t}"` : ""} class="${h ? "hoje" : ""}"><span>${h ? "Hoje, " + curta(x.dia).split(", ")[1] : curta(x.dia)}</span><b>${esc(x.titulo)}</b><span>${esc(x.tipo)} · ${tempo(x.horas)}</span></${tag}>`;
+  return `<${tag}${t ? ` href="#${t}"` : ""} class="${h ? "hoje" : ""}"><span>${h ? T("Hoje, {0}", curta(x.dia).split(", ")[1]) : curta(x.dia)}</span><b>${esc(x.titulo)}</b><span>${esc(x.tipo)} · ${tempo(x.horas)}</span></${tag}>`;
 }
 function inicio() {
   const hj = texto(new Date());
   if (hj === diaPintado) return;
   diaPintado = hj;
   const p = cron[0].dia, u = cron.at(-1).dia, n = faltam(hj, p), q = faltam(hj, u), hoje = cron.find(x => x.dia === hj);
-  const dias = k => k === 1 ? "1 dia" : `${k} dias`;
+  const dias = k => k === 1 ? T("1 dia") : T("{0} dias", k);
   let t, l;
-  if (n > 0) { t = n === 1 ? "Começa amanhã" : `Faltam ${n} dias para começar`; l = `O estudo começa ${longa(p)}. Até lá, dê uma passada pelos temas e veja o que já faz sentido.`; }
-  else if (q > 0) { t = hoje ? hoje.titulo : "Dia livre"; l = `${hoje?.horas ? tempo(hoje.horas) + " hoje. " : ""}${q === 1 ? "A prova é amanhã." : `Faltam ${dias(q)} para a prova.`}`; }
-  else if (q === 0) { t = "Hoje é a prova"; l = "Leia o pedido no fim de cada questão antes das alternativas."; }
-  else { t = "Prova feita"; l = "Os 24 temas continuam aqui para consulta."; }
+  if (n > 0) { t = n === 1 ? T("Começa amanhã") : T("Faltam {0} dias para começar", n); l = T("O estudo começa {0}. Até lá, dê uma passada pelos temas e veja o que já faz sentido.", longa(p)); }
+  else if (q > 0) { t = hoje ? hoje.titulo : T("Dia livre"); l = (hoje?.horas ? T("{0} hoje.", tempo(hoje.horas)) + " " : "") + (q === 1 ? T("A prova é amanhã.") : T("Faltam {0} para a prova.", dias(q))); }
+  else if (q === 0) { t = T("Hoje é a prova"); l = T("Leia o pedido no fim de cada questão antes das alternativas."); }
+  else { t = T("Prova feita"); l = T("Os 24 temas continuam aqui para consulta."); }
   $("#titulo").textContent = t; $("#sub").textContent = l;
   const i = cron.findIndex(x => x.dia >= hj), v = i < 0 ? [] : cron.slice(i, i + 5);
   $("#prox").innerHTML = v.map(x => cartao(x, hj)).join("");
   let h = "", s = "";
   for (const x of cron) {
     const d = data(x.dia); d.setDate(d.getDate() - (d.getDay() + 6) % 7);
-    if (texto(d) !== s) { if (s) h += "</div>"; s = texto(d); h += `<div class="sem"><h3>Semana de ${d.getDate()}/${MES[d.getMonth()]}</h3>`; }
+    if (texto(d) !== s) { if (s) h += "</div>"; s = texto(d); h += `<div class="sem"><h3>${T("Semana de {0}", diames(d))}</h3>`; }
     const c = x.dia === hj ? "hoje" : x.dia < hj ? "foi" : "", t = x.tem[0];
     h += `<${t ? `a href="#${t}"` : "div"} class="${c}"><span>${curta(x.dia)}</span>${t ? `<b>${esc(x.titulo)}</b>` : `<em>${esc(x.titulo)}</em>`}<span>${esc(x.tipo)}</span><span>${tempo(x.horas)}</span></${t ? "a" : "div"}>`;
   }
@@ -114,7 +123,7 @@ function inicio() {
 }
 
 /* ---------- navegação ---------- */
-const ABAS = ["detalhes", "exemplos", "revisar"];
+const ABAS = ["detalhes", "exemplos", "revisar"], NOMEABA = { detalhes: T("detalhes"), exemplos: T("exemplos"), revisar: T("revisar") };
 function onde() {
   const h = location.hash.slice(1);
   if (ids.includes(h)) return [h, "entender"];
@@ -143,7 +152,7 @@ function mostra() {
   if (p === "simulados") cartoes();
   if (p === "simulado") simulado(+location.hash.slice(-1));
   const tp = aba ? nome(p) : $(`#p-${p}`).dataset.nome;
-  document.title = (tp ? tp + " · " : "") + "AWS Data Engineer visual";
+  document.title = (tp ? tp + " · " : "") + T("AWS Data Engineer visual");
   fecha(); inicio();
   some();
   if (aba) lembra(p + (aba === "entender" ? "" : "-" + aba));
@@ -178,7 +187,7 @@ function lido(e) {
 }
 function indexa() {
   indice = [];
-  for (const [t, [d, h, o]] of Object.entries(termos)) indice.push({ id: h, aba: "", n: "Glossário", t, x: d, p: 34, el: null, gl: o });
+  for (const [t, [d, h, o]] of Object.entries(termos)) indice.push({ id: h, aba: "", n: T("Glossário"), t, x: d, p: 34, el: null, gl: o });
   for (const t of temas) {
     const id = t.dataset.tema, n = nome(id);
     indice.push({ id, aba: "", n, t: n, x: $(".lead", t).textContent, kw: t.dataset.kw, p: 30, el: null });
@@ -194,7 +203,7 @@ function indexa() {
           for (const d of $$("details", e)) indice.push({ id, aba: s, n, t: $("summary", d).textContent, x: lido(d.lastElementChild), p: 0, el: d });
           continue;
         }
-        if (tit || !it) { it = { id: tit ? tit.id.slice(2) : id, aba: tit ? "" : s, n: n + (s ? ", " + a.dataset.aba : ""), t: tit ? sem(tit) : n, x: "", p: s ? 4 : 6, el: null }; indice.push(it); }
+        if (tit || !it) { it = { id: tit ? tit.id.slice(2) : id, aba: tit ? "" : s, n: n + (s ? ", " + NOMEABA[a.dataset.aba] : ""), t: tit ? sem(tit) : n, x: "", p: s ? 4 : 6, el: null }; indice.push(it); }
         if (e !== tit) it.x += " " + lido(e);
       }
     }
@@ -236,7 +245,7 @@ function busca() {
     }
     return { i, p };
   }).filter(Boolean).sort((a, b) => b.p - a.p).map(a => a.i)].slice(0, 14);
-  r.innerHTML = achou.length ? achou.map((i, k) => `<a href="#${i.id}${i.aba}" data-k="${k}"><b>${esc(i.t.length > 90 ? i.t.slice(0, 88) + "…" : i.t)}</b><small>${i.gl ? esc(i.x) + " Em " + esc(i.gl) + "." : (i.t === i.n ? "" : esc(i.n) + (i.aba ? ", " + i.aba.slice(1) : "") + (trecho(i, ts) ? ": " : "")) + trecho(i, ts)}</small></a>`).join("") : "<p>Nada encontrado. Tente o nome do serviço ou uma palavra mais curta.</p>";
+  r.innerHTML = achou.length ? achou.map((i, k) => `<a href="#${i.id}${i.aba}" data-k="${k}"><b>${esc(i.t.length > 90 ? i.t.slice(0, 88) + "…" : i.t)}</b><small>${i.gl ? esc(i.x) + " " + T("Em {0}.", esc(i.gl)) : (i.t === i.n ? "" : esc(i.n) + (i.aba ? ", " + NOMEABA[i.aba.slice(1)] : "") + (trecho(i, ts) ? ": " : "")) + trecho(i, ts)}</small></a>`).join("") : `<p>${T("Nada encontrado. Tente o nome do serviço ou uma palavra mais curta.")}</p>`;
 }
 $("#busca").oninput = busca;
 $("#busca").onkeydown = e => { if (e.key === "Enter") $("#achados a")?.click(); if (e.key === "Escape") { e.target.value = ""; busca(); e.target.blur(); } };
@@ -247,7 +256,7 @@ $("#achados").onclick = e => {
   setTimeout(() => i.el && !i.el.matches(".bloco:first-child") && i.el.scrollIntoView({ block: "start" }), 40);
   fecha();
 };
-addEventListener("keydown", e => {
+ouve(window, "keydown", e => {
   if (e.key === "/" && !/INPUT|TEXTAREA/.test(document.activeElement.tagName)) { e.preventDefault(); abre(); $("#busca").focus(); }
   if (e.key === "Escape") { fecha(); some(); }
   if ((e.key === "ArrowRight" || e.key === "ArrowLeft") && !e.altKey && !e.ctrlKey && !e.metaKey && !e.shiftKey && !document.activeElement.closest("input,pre,.rola"))
@@ -260,7 +269,7 @@ function some() { clearTimeout(quer); pop.hidden = true; }
 function aparece(a) {
   const [d, , o] = termos[a.dataset.g], r = a.getClientRects()[0];
   pop.replaceChildren(); const b = document.createElement("b"), s = document.createElement("span");
-  b.textContent = a.dataset.g; s.textContent = "Explicado em " + o; pop.append(b, d, s);
+  b.textContent = a.dataset.g; s.textContent = T("Explicado em {0}", o); pop.append(b, d, s);
   pop.hidden = false;
   const w = pop.offsetWidth, h = pop.offsetHeight;
   const ini = Math.max(12, $("main").getBoundingClientRect().left + 12);
@@ -268,19 +277,46 @@ function aparece(a) {
   pop.style.top = (r.top - h - 10 > 8 ? r.top - h - 10 : r.bottom + 10) + "px";
 }
 if (matchMedia("(hover:hover)").matches) {
-  document.addEventListener("mouseover", e => { const a = e.target.closest?.("a.t"); some(); if (a) quer = setTimeout(aparece, 160, a); });
-  addEventListener("scroll", some, { passive: true });
+  ouve(document, "mouseover", e => { const a = e.target.closest?.("a.t"); some(); if (a) quer = setTimeout(aparece, 160, a); });
+  ouve(window, "scroll", some, { passive: true });
 }
-document.addEventListener("focusin", e => { const a = e.target.closest?.("a.t"); a && a.matches(":focus-visible") ? aparece(a) : some(); });
+ouve(document, "focusin", e => { const a = e.target.closest?.("a.t"); a && a.matches(":focus-visible") ? aparece(a) : some(); });
 
 /* ---------- botões ---------- */
 $$("section[data-tema] .cab .feitobt, section[data-lab] .cab .feitobt, .fim .feitobt").forEach(b => b.onclick = () => { const { tema, lab } = b.closest("section").dataset; marca(tema || lab); });
 $$(".perg button").forEach(b => b.onclick = () => {
   const d = $$("details", b.closest(".perg").nextElementSibling), ab = d.some(x => !x.open);
-  d.forEach(x => x.open = ab); b.textContent = ab ? "Esconder respostas" : "Mostrar todas";
+  d.forEach(x => x.open = ab); b.textContent = ab ? T("Esconder respostas") : T("Mostrar todas");
 });
-addEventListener("hashchange", mostra);
-document.addEventListener("visibilitychange", () => document.hidden || inicio());
+ouve(window, "hashchange", mostra);
+ouve(document, "visibilitychange", () => document.hidden || inicio());
 /*PROVA*/
+document.documentElement.lang = ING ? "en" : "pt-BR";
+$("#busca").placeholder = T("Buscar em tudo"); $("#busca").value = ""; busca();
+for (const [s, x] of [["#busca", T("Buscar em todos os temas")], ["#abrebusca", T("Buscar")], ["#abremenu", T("Abrir menu")], ["#menu", T("Temas")], ["#achados", T("Resultado da busca")]]) $(s).setAttribute("aria-label", x);
+$$(".lingua").forEach(b => {
+  b.setAttribute("aria-label", ING ? "Mudar para português" : "Switch to English"); b.lang = ING ? "pt-BR" : "en";
+  $$("i", b).forEach(i => i.className = i.dataset.l === LING ? "sim" : "");
+  b.onclick = () => troca(ING ? "pt" : "en");
+});
 pinta(); mostra();
 }
+
+/* ---------- troca de língua ---------- */
+let LADO = "pt", corta = new AbortController();
+function troca(l) {
+  /* a seção que está no alto da tela tem o mesmo endereço nas duas línguas */
+  const visto = [...document.querySelectorAll("main > section:not([hidden]) :is(h3[id],.bloco)")].filter(e => e.offsetParent && e.getBoundingClientRect().top < innerHeight * .4).pop();
+  const sec = visto?.closest("section").id, ordem = visto && [...visto.closest("section").querySelectorAll("h3[id],.bloco")].indexOf(visto), y = visto?.getBoundingClientRect().top;
+  corta.abort(); corta = new AbortController();
+  const menu = document.querySelector("#menu"), main = document.querySelector("main");
+  PARTES[LADO] = [[...menu.childNodes], [...main.childNodes]];
+  if (!PARTES[l]) { const m = document.importNode(document.querySelector("#outra").content, true); PARTES[l] = [[...m.querySelector("#menu-en").childNodes], [...m.querySelector("#miolo-en").childNodes]]; }
+  menu.replaceChildren(...PARTES[l][0]); main.replaceChildren(...PARTES[l][1]); LADO = l;
+  try { localStorage.setItem(CHL, l); } catch { }
+  app(l, corta.signal);
+  const n = sec && document.getElementById(sec)?.querySelectorAll("h3[id],.bloco")[ordem];
+  if (n?.offsetParent) scrollBy(0, n.getBoundingClientRect().top - y);
+}
+let quer = "pt"; try { quer = localStorage.getItem(CHL) || "pt"; } catch { }
+quer === "en" ? troca("en") : app("pt", corta.signal);

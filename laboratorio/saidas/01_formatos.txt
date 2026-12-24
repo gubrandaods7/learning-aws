@@ -1,0 +1,31 @@
+@@ tamanhos
+JSON            78.1 MB
+CSV             31.9 MB
+Avro             9.1 MB
+CSV em gzip      8.0 MB
+ORC              4.9 MB
+Parquet          4.4 MB
+
+Somar valor por uf: o Parquet busca 1.5 MB
+@@ colunas
+pedido_id     0.87 MB
+cliente_id    1.30 MB
+uf            0.19 MB
+canal         0.12 MB
+status        0.08 MB
+valor         1.35 MB
+criado_em     0.47 MB
+@@ compressao
+Parquet none      22.6 MB
+Parquet snappy     8.6 MB
+Parquet zstd       4.4 MB
+Parquet gzip       5.8 MB
+@@ dicionario
+uf, sem dicionário     3602 KB
+uf, com dicionário      228 KB
+@@ ordem
+como chegou:        pula 0 de 10 grupos
+ordenado por valor: pula 8 de 10 grupos
+@@ tipos
+l.csv      {'taxa': 'DOUBLE', 'apelido': 'VARCHAR', 'nota': 'VARCHAR'} (19.9, None, None)
+l.parquet  {'taxa': 'DECIMAL(9,2)', 'apelido': 'VARCHAR', 'nota': 'VARCHAR'} (Decimal('19.90'), None, '')

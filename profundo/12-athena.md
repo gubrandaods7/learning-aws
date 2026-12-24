@@ -73,7 +73,7 @@ Use notebook para **explorar**: perfil, gráfico, teste de regra. Para rodar tod
 fluxo({"a": (0, 0, "lupa", "Athena", "um só SELECT", "proc"), "l": (1, 0, "raio", "Conector", "roda em Lambda", "proc"), "d": (2, 0, "db", "DynamoDB, RDS", "e mais de 25 fontes", "store"), "s": (1, 1, "balde", "S3", "tabelas do lake", "store")}, ["a>l", "l>d", "a>s"], "O conector empurra o filtro para a origem quando consegue e grava o excesso em um bucket de apoio.")
 ```
 Serve para consulta pontual que junta o lake com um banco. Para rodar toda hora, copie o dado: cada consulta federada pesa na origem, e o conector em Lambda tem os limites da Lambda. Desde abril de 2026 há também **conectores gerenciados** para 12 fontes, como DynamoDB, PostgreSQL e MySQL, que o Athena cria e mantém.
-Com a **passagem direta** (*query passthrough*), você manda a consulta inteira na linguagem da origem, e ela executa lá. Ajuda quando o filtro ou a agregação não desce sozinho. Só serve para leitura.
+Com a **passagem direta** (query passthrough), você manda a consulta inteira na linguagem da origem, e ela executa lá. Ajuda quando o filtro ou a agregação não desce sozinho. Só serve para leitura.
 ## Chamar de um programa {3.1.3 3.1.8}
 ```python
 q = athena.start_query_execution(

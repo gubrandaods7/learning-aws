@@ -34,7 +34,11 @@ button{cursor:pointer}
 
 /* ---------- moldura ---------- */
 .lateral{position:fixed;inset:0 auto 0 0;width:var(--lado);border-right:1px solid var(--linha);background:var(--bg);overflow-y:auto;overscroll-behavior:contain;padding:22px 14px 40px;font-size:15px;line-height:1.35;scrollbar-width:thin}
-.lateral .nome{display:block;padding:0 10px;font-size:17px;font-weight:600;letter-spacing:-.01em;text-decoration:none}
+.alto{display:flex;align-items:center;gap:8px;padding-right:6px}
+.lingua{display:inline-flex;flex:none;padding:2px;border:1px solid var(--linha);border-radius:999px;background:none;color:var(--ink2);font:inherit;font-size:12.5px;line-height:1;cursor:pointer}
+.lingua i{font-style:normal;padding:5px 8px;border-radius:999px}
+.lingua .sim{background:var(--ink);color:var(--bg);font-weight:600}
+.lateral .nome{display:block;flex:1;padding:0 10px;font-size:17px;font-weight:600;letter-spacing:-.01em;text-decoration:none}
 .busca{position:relative;margin:16px 0 14px}
 .busca input{width:100%;height:40px;border:1px solid var(--linha);border-radius:10px;background:var(--painel);padding:0 12px 0 36px;font-size:15px}
 .busca input::placeholder{color:var(--ink2);opacity:1}
@@ -150,6 +154,11 @@ svg.solto .no{fill:var(--s);stroke:var(--c);stroke-opacity:.5}
 .fl i.z{background:light-dark(#fde8e8,#472023);border-color:light-dark(#f0bcbc,#7d383c);color:light-dark(#b31f1f,#f7a0a0)}
 .fl i.g{background:light-dark(#e1f3ea,#143528);border-color:light-dark(#abd9c4,#26604a);color:light-dark(#0f7752,#7bd5b1)}
 .fl em{font-style:normal;color:var(--ink2);font-size:14px}
+@media (min-width:601px){  /* todas as fileiras começam na mesma coluna */
+  .fig>.ft:not(:has(.fl>span:empty)){grid-template-columns:minmax(72px,auto) minmax(0,1fr) auto;column-gap:16px}
+  .fig>.ft:not(:has(.fl>span:empty))>.fl{grid-column:1/-1;grid-template-columns:subgrid}
+  .fig>.ft>.fl>em{text-align:right}
+}
 
 .ld{display:grid;gap:16px;grid-template-columns:repeat(2,minmax(0,1fr))}
 .ld.n3{grid-template-columns:repeat(3,minmax(0,1fr))}
@@ -396,7 +405,7 @@ a.pos{text-decoration:underline;text-underline-offset:3px}
   html{scroll-padding-top:76px}
   .topo{display:flex;align-items:center;gap:6px;position:sticky;top:0;z-index:5;background:var(--bg);border-bottom:1px solid var(--linha);padding:6px 10px 6px clamp(20px,4.5vw,64px)}
   .topo a{flex:1;font-weight:600;text-decoration:none;font-size:16px;padding:8px 0}
-  .topo button{width:44px;height:44px;border:0;background:none;display:grid;place-items:center;border-radius:10px}
+  .topo button:not(.lingua){width:44px;height:44px;border:0;background:none;display:grid;place-items:center;border-radius:10px}
   .topo .ic{width:22px;height:22px}
   .lateral{width:min(320px,86vw);transform:translateX(-102%);visibility:hidden;transition:transform .2s,visibility .2s;z-index:11;border:0;box-shadow:0 0 40px rgb(0 0 0/.18)}
   .lateral nav a{min-height:42px;font-size:16px}
