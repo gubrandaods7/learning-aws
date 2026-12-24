@@ -13,7 +13,7 @@ for m in ("a_guardar", "b_mover", "c_operar", "x1_guardar", "x2_mover", "x3_oper
 from glossario import G
 import aprofunda as P, questoes as Q
 le = lambda p: (R / p).read_text("utf-8")
-rev, cron, guia, decisoes = (json.loads(le(f"dados/{n}.json")) for n in ("revisao", "cronograma", "guia", "decisoes"))
+rev, passos, guia, decisoes = (json.loads(le(f"dados/{n}.json")) for n in ("revisao", "passos", "guia", "decisoes"))
 ids = [t["id"] for t in D.TEMAS]; curto = {t["id"]: t["curto"] for t in D.TEMAS}
 curto = {i: T(c) for i, c in curto.items()}
 GRUPOS = [("Guardar", ids[:8]), ("Mover e processar", ids[8:17]), ("Proteger e operar", ids[17:22]), ("Revisar", ids[22:])]
@@ -30,9 +30,11 @@ if __name__ == "__main__" and "--extras" in sys.argv:
 assert set(ids) == set(D.EXEMPLOS) == set(D.MAIS) == set(P.TUDO) == {q["tema"] for q in Q.TEMAS}
 AVULSAS = ["mapa", "simulados", "simulado", "laboratorios", "decisoes", "servicos", "ingles", "dia"] + [n for n, _ in P.ROTEIROS]
 assert len(ids) == 24 and set(ids) == set(rev) == set(ICONES)
-for d in cron: assert all(t in ids or t in AVULSAS for t in d[4]), d
+PASSOS = [p for _, l in passos for p in l]
+for p in PASSOS: assert all(t in ids or t in AVULSAS for t in p[4]), p
+assert len({p[0] for p in PASSOS}) == len(PASSOS), "passo repetido"
 
-def quando(i): return T(rev[i]["dia"]).split(",")[0]
+def pratica(i): return next((f"Lab {p[0][-1]}" for p in PASSOS if p[0].startswith("lab-") and i in p[4]), "")
 def ic(i): n, k = ICONES[i].split(); return f'<span class="qi k-{k}">{D.icone(n)}</span>'
 OK = '<svg class="ic visto" viewBox="0 0 24 24" aria-label="' + T("estudado") + '"><path d="m5 12.500 4.500 4.500L19 7.500"/></svg>'
 
@@ -113,7 +115,7 @@ def pagina(n, t):
         fim = f'<p class="fim">{T("Terminou o tema {}?").format(num[i])} {marca}</p>' if a == "revisar" else ""
         return f'<div class="aba" data-aba="{a}"{"" if a == "entender" else " hidden"}>\x01{i}|{a}\x02{c}\x03{fim}{pager(i, a)}</div>'
     return f'''<section id="p-{i}" data-tema="{i}" data-kw="{html.escape(T(t["kw"]))}" hidden>
-<header class="cab"><div><p class="onde">{T("Tema {} de {}, do grupo {}. Dia de estudo: {}").format(num[i], len(ids), grupo, T(r["dia"]))}</p><h1><span class="num">{num[i]}</span> {T(r["titulo"])}</h1><p class="lead">{D.rico(t["lead"])}</p></div>
+<header class="cab"><div><p class="onde">{T("Tema {} de {}, do grupo {}").format(num[i], len(ids), grupo)}</p><h1><span class="num">{num[i]}</span> {T(r["titulo"])}</h1><p class="lead">{D.rico(t["lead"])}</p></div>
 {marca}</header>
 <nav class="abas" aria-label="{T("Partes do tema")}">{abas}</nav>
 {"".join(aba(a) for a, _ in ABAS)}
@@ -186,17 +188,14 @@ def avulsa(id, titulo, lead, corpo, onde="", botao="", attr=""):
     titulo, lead = T(titulo), T(lead)
     return f'''<section id="p-{id}" class="avulsa" data-nome="{html.escape(titulo)}"{attr} hidden><header class="cab"><div>{f'<p class="onde">{onde}</p>' if onde else ""}<h1>{titulo}</h1><p class="lead">{lead}</p></div>{botao}</header>{corpo}</section>'''
 LAB = {n: dict(titulo=T(s[0][0]), secoes=s) for n, s in P.ROTEIROS}
-for d in cron:
-    if d[4] and d[4][0] in LAB: LAB[d[4][0]]["dia"] = T("{1}/{0}").format(T(['jan', 'fev', 'mar'][int(d[0][5:7]) - 1]), int(d[0][8:]))
-LAB["lab-0"]["dia"] = T("antes de 16/jan")
 def laboratorios():
     ns = list(LAB); r = ""
     def lado(k, c, t): return f'<a class="{c}" href="#{ns[k]}"><span>{t}</span><b>{T("Antes de começar") if not k else f"Lab {k}"}: {LAB[ns[k]]["titulo"]}</b></a>' if 0 <= k < len(ns) else f'<span class="{c}"></span>'
     for k, (n, l) in enumerate(LAB.items()):
         bt = f'<button type="button" class="feitobt" aria-pressed="false">{OK.replace(" visto", "")}<span>{T("Marcar como feito")}</span></button>'
         corpo = em_partes(n, l["secoes"]) + f'<p class="fim">{T("Terminou?")} {bt}</p><nav class="pager" aria-label="{T("Laboratórios")}">{lado(k - 1, "ant", T("Anterior"))}<a class="pos" href="#laboratorios">{T("Todos os laboratórios")}</a>{lado(k + 1, "prx", T("Próximo"))}</nav>'
-        r += avulsa(n, l["titulo"], "Na sua conta da AWS, com os comandos prontos para copiar.", corpo, f'{T("Antes do Lab 1") if not k else T("Laboratório {} de 7").format(k)}. {T("Dia de estudo: {}").format(l["dia"])}', bt, f' data-lab="{n}"')
-    itens = "".join(f'<a href="#{n}" data-id="{n}"><b><span class="num">{k}</span> {l["titulo"]}</b>{OK}<small>{l["dia"]}</small></a>' for k, (n, l) in enumerate(LAB.items()))
+        r += avulsa(n, l["titulo"], "Na sua conta da AWS, com os comandos prontos para copiar.", corpo, f'{T("Antes do Lab 1") if not k else T("Laboratório {} de 7").format(k)}', bt, f' data-lab="{n}"')
+    itens = "".join(f'<a href="#{n}" data-id="{n}"><b><span class="num">{k}</span> {l["titulo"]}</b>{OK}</a>' for k, (n, l) in enumerate(LAB.items()))
     nota = "<p>" + T("Os programas e comandos estão na pasta <code>laboratorio/aws</code> do repositório. Passei os comandos pelo simulador moto e rodei a lógica dos programas com os mesmos dados, mas <b>não</b> os executei em uma conta real da AWS. Se algo falhar, a mensagem de erro é o começo da aula.") + "</p><p>" + T("Quer treinar sem conta? A pasta <code>laboratorio/</code> tem 24 programas que rodam no seu computador, um por tema.") + "</p>"
     return avulsa("laboratorios", "Laboratórios", "Sete práticas na AWS. Juntas, formam um pipeline completo, que também serve de projeto para o currículo.", f'<div class="lista grupo"><h3>{T("Na ordem")}</h3><div>{itens}</div></div><div class="prosa corpo">{nota}</div>') + r
 
@@ -261,9 +260,9 @@ PRATICA = [("mapa", "Mapa da prova", "As 120 habilidades do guia oficial e o pai
 ICP = {"mapa": "ok", "simulados": "graf", "laboratorios": "eng", "decisoes": "tag", "servicos": "caixa", "ingles": "globo", "dia": "sino"}
 def so_com_o_site():
     sb = "https://skillbuilder.aws/"
-    t = D.tabela(("No calendário", "Usando só este site"), [
+    t = D.tabela(("No passo a passo", "Usando só este site"), [
         ("Ler o guia oficial", "Leia o Mapa da prova: são as 120 habilidades do guia, em português"),
-        ("Aula", "Abra o tema do dia: Entender, depois Detalhes e Exemplos. Feche com as questões de Revisar"),
+        ("Aula", "Abra o tema do passo: Entender, depois Detalhes e Exemplos. Feche com as questões de Revisar"),
         ("Questões de um assunto", "Treino sorteado, em Questões e simulados"),
         ("Pré-teste oficial", "Exige assinatura do Skill Builder. No lugar, faça dois treinos sorteados de cada domínio e guarde os simulados para o fim"),
         ("Tutorials Dojo por domínio", "Treino sorteado, com o filtro do domínio"),
@@ -271,33 +270,34 @@ def so_com_o_site():
         ("Simulado 2", "Simulado 2 do site, em inglês"),
         ("Simulado 3", "Simulado 3 do site, em inglês, com questões inéditas"),
         ("Simulado 4", "Refaça o simulado em que foi pior. A nota sai inflada, porque você já viu as questões: olhe só o que errou de novo")])
-    return f'''<div class="prosa" style="margin-top:56px"><h2>{T("Só com este site")}</h2><p>{T("O calendário cita aulas e simulados de fora. Se você não os tem, troque assim:")}</p>{t}<p>{T("Vale abrir uma exceção: as <a>20 questões oficiais da AWS</a>. São gratuitas, em inglês e comentadas, e pedem só uma conta no Skill Builder. Como foram escritas por quem faz a prova, são a melhor forma de conferir se o que você estudou aqui basta.").replace("<a>", f'<a href="{sb}learn/2JS5H1Z9KP/official-practice-question-set-aws-certified-data-engineer--associate-deac01--english/VX268Y5VBA">')} {T("O <a>pré-teste e o simulado oficial completo</a>, na mesma plataforma, são pagos por assinatura.").replace("<a>", f'<a href="{sb}category/exam-prep/data-engineer-associate-DEA-C01">')}</p></div>'''
+    return f'''<div class="prosa" style="margin-top:56px"><h2>{T("Só com este site")}</h2><p>{T("Os passos citam aulas e simulados de fora. Se você não os tem, troque assim:")}</p>{t}<p>{T("Vale abrir uma exceção: as <a>20 questões oficiais da AWS</a>. São gratuitas, em inglês e comentadas, e pedem só uma conta no Skill Builder. Como foram escritas por quem faz a prova, são a melhor forma de conferir se o que você estudou aqui basta.").replace("<a>", f'<a href="{sb}learn/2JS5H1Z9KP/official-practice-question-set-aws-certified-data-engineer--associate-deac01--english/VX268Y5VBA">')} {T("O <a>pré-teste e o simulado oficial completo</a>, na mesma plataforma, são pagos por assinatura.").replace("<a>", f'<a href="{sb}category/exam-prep/data-engineer-associate-DEA-C01">')}</p></div>'''
 def inicio():
     legenda = "".join(f'<span class="k-{k}"><i></i>{T(t)}</span>' for k, t in (("proc", "processa"), ("store", "guarda"), ("move", "movimenta"), ("gov", "governa"), ("bad", "problema"), ("n", "neutro")))
-    lista = "".join(f'<div class="grupo"><h3>{g}</h3><div>' + "".join(f'<a href="#{i}" data-id="{i}">{ic(i)}<b><span class="num">{num[i]}</span> {curto[i]}</b>{OK}<small>{quando(i)}</small></a>' for i in l) + "</div></div>" for g, l in GRUPOS)
+    lista = "".join(f'<div class="grupo"><h3>{g}</h3><div>' + "".join(f'<a href="#{i}" data-id="{i}">{ic(i)}<b><span class="num">{num[i]}</span> {curto[i]}</b>{OK}<small>{pratica(i)}</small></a>' for i in l) + "</div></div>" for g, l in GRUPOS)
     return f'''<section id="p-hoje">
-<h1 id="titulo">AWS Data Engineer</h1><p class="lead" id="sub">{T("24 temas para a prova de 20 de março de 2027.")}</p>
+<h1 id="titulo">AWS Data Engineer</h1><p class="lead" id="sub"></p>
 <a class="feitobt cont" id="cont" href="#fundamentos">{T("Começar pela página 1")}</a>
-<div class="prox" id="prox"></div>
-<div class="prog"><span id="quantos"></span><div id="prog" aria-hidden="true">{"".join(f'<i data-t="{i}"></i>' for i in ids)}</div><a href="#calendario">{T("Ver calendário")}</a></div>
+<h2 class="qvem" id="qvem"></h2><div class="prox" id="prox"></div>
+<div class="prog"><span id="quantos"></span><div id="prog" aria-hidden="true">{"".join(f'<i data-t="{i}"></i>' for i in ids)}</div><a href="#passos">{T("Ver todos os passos")}</a></div>
+<div class="rodada"><label for="prova">{T("Data da prova, se já marcou")}</label><input type="date" id="prova"><span id="salvo" role="status"></span></div>
 <div class="parte"><h2>{T("O caminho do dado")}</h2><p>{T("Quase toda questão da prova cabe em algum ponto deste desenho. Clique em uma caixa para abrir o tema.")}</p>{mapa()}
 <div class="legenda">{legenda}</div></div>
-<div class="parte"><h2>{T("Os 24 temas")}</h2><p>{T("Estude na ordem dos números. Cada tema tem quatro páginas: entender, detalhes, exemplos e revisar. A data é a do seu calendário.")}</p><div style="margin-top:20px">{lista}</div></div>
+<div class="parte"><h2>{T("Os 24 temas")}</h2><p>{T("Estude na ordem dos números. Cada tema tem quatro páginas: entender, detalhes, exemplos e revisar.")}</p><div style="margin-top:20px">{lista}</div></div>
 <div class="parte"><h2>{T("Praticar e se preparar")}</h2><div class="mais">{"".join(f'<a href="#{u}"><b>{T(n)}</b><p>{T(x)}</p></a>' for u, n, x in PRATICA)}</div></div>
 <div class="parte"><h2>{T("Para usar junto")}</h2><div class="mais">{"".join(f'<a href="{u}"><b>{T(n)}</b><p>{T(x)}</p></a>' for u, n, x in EXTRAS["mais"])}</div></div>
 </section>'''
 
 def lado_da_lingua(ancoras=None):
     """Tudo o que muda com a língua: o miolo da página e os dados que o app.js lê."""
-    menu = f'<a href="#hoje" data-p="hoje">{D.icone("rel")}<span>{T("Hoje")}</span></a><a href="#calendario" data-p="calendario">{D.icone("tab")}<span>{T("Calendário")}</span></a><a href="#glossario" data-p="glossario">{D.icone("livro")}<span>{T("Glossário")}</span></a><h2>{T("Praticar")}</h2>' + "".join(f'<a href="#{u}" data-p="{u}">{D.icone(ICP[u])}<span>{T(n)}</span></a>' for u, n, x in PRATICA) + "".join(f"<h2>{g}</h2>" + "".join(f'<a href="#{i}" data-p="{i}" data-id="{i}"><i>{num[i]}</i><span>{curto[i]}</span>{OK}</a>' for i in l) for g, l in GRUPOS)
-    cal = f'<section id="p-calendario" hidden><h1>{T("Calendário")}</h1><p class="lead">{T("De 4 de janeiro a 20 de março de 2027. Os dias sublinhados abrem o tema. No fim da página está o que fazer se você estuda só por aqui.")}</p><div id="dias"></div>' + so_com_o_site() + '</section>'
+    menu = f'<a href="#hoje" data-p="hoje">{D.icone("rel")}<span>{T("Início")}</span></a><a href="#passos" data-p="passos">{D.icone("tab")}<span>{T("Passos")}</span></a><a href="#glossario" data-p="glossario">{D.icone("livro")}<span>{T("Glossário")}</span></a><h2>{T("Praticar")}</h2>' + "".join(f'<a href="#{u}" data-p="{u}">{D.icone(ICP[u])}<span>{T(n)}</span></a>' for u, n, x in PRATICA) + "".join(f"<h2>{g}</h2>" + "".join(f'<a href="#{i}" data-p="{i}" data-id="{i}"><i>{num[i]}</i><span>{curto[i]}</span>{OK}</a>' for i in l) for g, l in GRUPOS)
+    cal = f'<section id="p-passos" data-nome="{html.escape(T("Passos"))}" hidden><h1>{T("Passos")}</h1><p class="lead">{T("Siga a ordem, no seu tempo. Marque cada passo quando terminar. Nada aqui tem dia marcado.")}</p><div id="lista"></div>' + so_com_o_site() + '</section>'
     temas = "\n".join(pagina(n, t) for n, t in enumerate(D.TEMAS)); A = alvos(ancoras); temas, ligados = liga(temas, A)
     gl = {t: [d, f"{tema}{f'-{k}' if k else ''}", f"{num[tema]}{f'.{k}' if k else ''} {curto[tema]}"] for t, (tema, k, d, _f) in A.items()}
     textos = {s: T(s) for s in dict.fromkeys(json.loads(f'"{x}"') for x in re.findall(r'\bT\("((?:[^"\\]|\\.)*)"', le("app/app.js") + le("app/prova.js")))}
-    return dict(menu=menu, miolo="\n".join((inicio(), cal + glossario(A), temas, praticar())), questoes=banco(), cronograma=[[d, T(a), h, T(b), l] for d, a, h, b, l in cron], termos=gl, textos=textos,
+    return dict(menu=menu, miolo="\n".join((inicio(), cal + glossario(A), temas, praticar())), questoes=banco(), passos=[[T(n), [[i, T(a), h, T(b), l, b == "Aula"] for i, a, h, b, l in ps]] for n, ps in passos], termos=gl, textos=textos,
                 ancoras=[k for _t, k, _d, _f in A.values()], ligados=ligados, falta=list(lingua.FALTA))
 def confere(s, nome):
-    links = set(re.findall(r'href="#([\w-]+)"', s)); bons = set(ids) | {end(i, a)[1:] for i, a in PAGS} | {f"{i}-{k}" for i in ids for k, a, t in SECOES[i]} | {"hoje", "calendario", "glossario"} | set(AVULSAS) | set(re.findall(r'id="s-([\w-]+)"', s))
+    links = set(re.findall(r'href="#([\w-]+)"', s)); bons = set(ids) | {end(i, a)[1:] for i, a in PAGS} | {f"{i}-{k}" for i in ids for k, a, t in SECOES[i]} | {"hoje", "passos", "glossario"} | set(AVULSAS) | set(re.findall(r'id="s-([\w-]+)"', s))
     assert links <= bons, (nome, links - bons)
 def monta():
     f64 = lambda p: base64.b64encode((R / p).read_bytes()).decode()
@@ -312,7 +312,7 @@ def monta():
     idset = lambda p: re.findall(r' id="([\w-]+)"', p["menu"] + p["miolo"])
     assert idset(pt) == idset(en), "as duas línguas têm de ter as mesmas seções"
     js = lambda o: json.dumps(o, ensure_ascii=False).replace("<", "\\u003c")
-    dados = "\n".join(f'<script type="application/json" id="{n}-{l}">{js(p[n])}</script>' for l, p in (("pt", pt), ("en", en)) for n in ("cronograma", "questoes", "termos", "textos"))
+    dados = "\n".join(f'<script type="application/json" id="{n}-{l}">{js(p[n])}</script>' for l, p in (("pt", pt), ("en", en)) for n in ("passos", "questoes", "termos", "textos"))
     troca = {"fontes": fontes, "estilo": le("app/estilo.css").replace("/*TROCAS*/", trocas), "setas": D.SETAS, "ic_lupa": D.icone("lupa"), "menu": pt["menu"], "miolo": pt["miolo"], "menu_en": en["menu"], "miolo_en": en["miolo"],
              "dados": dados, "app": le("app/app.js").replace("/*PROVA*/", le("app/prova.js"))}
     s = re.sub(r"\{\{(\w+)\}\}", lambda m: troca[m[1]], le("app/modelo.html"))

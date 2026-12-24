@@ -4,3 +4,4 @@ __pycache__/
 laboratorio/aws/dados/
 laboratorio/aws/*.zip
 laboratorio/aws/saida.json
+nuvem/

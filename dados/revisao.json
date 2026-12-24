@@ -1,7 +1,6 @@
 {
  "fundamentos": {
   "titulo": "Fundamentos: formatos, partições e modos de processar",
-  "dia": "6 e 7/jan",
   "topicos": "1.1.11, 1.1.12, 1.2.6, 1.2.9, 1.4.10, 1.4.11, 2.4.2, 2.4.5, 3.4.4",
   "prova": [
    [
@@ -59,7 +58,6 @@
  },
  "s3": {
   "titulo": "Amazon S3: a base do data lake",
-  "dia": "11 a 13/jan, com o Lab 1",
   "topicos": "1.1.6, 2.3.2 a 2.3.6, 4.1.5, 4.3.2, 4.3.4",
   "prova": [
    [
@@ -134,7 +132,6 @@
  },
  "iceberg": {
   "titulo": "Apache Iceberg e S3 Tables",
-  "dia": "14/jan",
   "topicos": "2.1.7, 2.4.2, 2.4.5",
   "prova": [
    [
@@ -201,7 +198,6 @@
  },
  "dynamodb": {
   "titulo": "Amazon DynamoDB",
-  "dia": "17/jan",
   "topicos": "1.1.1, 1.1.9, 2.1.1, 2.1.2, 2.3.4, 2.4.1",
   "prova": [
    [
@@ -264,7 +260,6 @@
  },
  "rds": {
   "titulo": "RDS, Aurora e bancos de propósito específico",
-  "dia": "18/jan",
   "topicos": "2.1.1 a 2.1.3, 2.1.6",
   "prova": [
    [
@@ -315,7 +310,6 @@
  },
  "redshift-arquitetura": {
   "titulo": "Amazon Redshift: arquitetura e desenho de tabelas",
-  "dia": "19 e 21/jan",
   "topicos": "2.1.1, 2.1.2, 2.4.1, 2.4.5",
   "prova": [
    [
@@ -382,7 +376,6 @@
  },
  "redshift-uso": {
   "titulo": "Amazon Redshift: carga, acesso externo e governança",
-  "dia": "20 e 23/jan",
   "topicos": "1.1.2, 2.1.5, 2.1.6, 2.3.1, 3.1.4, 4.2.3, 4.3.1, 4.5.1",
   "prova": [
    [
@@ -450,7 +443,6 @@
  },
  "vetores": {
   "titulo": "Vetores, Bedrock e IA dentro do pipeline",
-  "dia": "24/jan e 24/fev",
   "topicos": "1.2.10, 2.1.3, 2.1.8, 2.4.6",
   "prova": [
    [
@@ -509,7 +501,6 @@
  },
  "migracao": {
   "titulo": "Migração e transferência",
-  "dia": "25/jan",
   "topicos": "1.1.1, 1.1.2, 2.1.4, 2.4.3",
   "prova": [
    [
@@ -564,7 +555,6 @@
  },
  "lambda": {
   "titulo": "Lambda, Batch e containers",
-  "dia": "26 e 27/jan",
   "topicos": "1.2.1, 1.2.5, 1.4.2, 1.4.6, 1.4.7, 3.1.8, 4.1.6",
   "prova": [
    [
@@ -623,7 +613,6 @@
  },
  "glue": {
   "titulo": "AWS Glue",
-  "dia": "28 e 31/jan, com o Lab 4",
   "topicos": "1.1.2, 1.1.3, 1.1.5, 1.2.2 a 1.2.7, 2.2.1 a 2.2.5, 3.1.4, 3.1.6, 3.4.1 a 3.4.3",
   "prova": [
    [
@@ -711,7 +700,6 @@
  },
  "athena": {
   "titulo": "Amazon Athena",
-  "dia": "1/fev e 25/fev",
   "topicos": "2.2.4, 2.4.5, 3.1.7, 3.2.2 a 3.2.4",
   "prova": [
    [
@@ -778,7 +766,6 @@
  },
  "lake-formation": {
   "titulo": "AWS Lake Formation",
-  "dia": "1/fev, com o Lab 6",
   "topicos": "2.1.1, 2.4.1, 4.2.4, 4.2.5, 4.5.2",
   "prova": [
    [
@@ -845,7 +832,6 @@
  },
  "emr-spark": {
   "titulo": "EMR e Spark: processamento distribuído",
-  "dia": "2/fev",
   "topicos": "1.2.5, 1.4.1, 1.4.10, 3.1.4, 3.3.6, 3.4.5, 4.4.5",
   "prova": [
    [
@@ -900,7 +886,6 @@
  },
  "kinesis": {
   "titulo": "Kinesis Data Streams e Data Firehose",
-  "dia": "3/fev, com o Lab 7",
   "topicos": "1.1.1, 1.1.7, 1.1.9 a 1.1.12, 2.1.1",
   "prova": [
    [
@@ -975,7 +960,6 @@
  },
  "msk-flink": {
   "titulo": "MSK, Flink, OpenSearch e Amazon Quick",
-  "dia": "4/fev",
   "topicos": "1.1.1, 1.1.12, 3.2.1, 3.3.8, 4.4.4",
   "prova": [
    [
@@ -1034,7 +1018,6 @@
  },
  "orquestracao": {
   "titulo": "Orquestração e mensageria",
-  "dia": "9 e 10/fev, com o Lab 5",
   "topicos": "1.1.5, 1.1.6, 1.3.1 a 1.3.4, 3.1.1, 3.1.2, 3.1.9, 3.3.3",
   "prova": [
    [
@@ -1101,7 +1084,6 @@
  },
  "seguranca": {
   "titulo": "Segurança: IAM, KMS, segredos e dados pessoais",
-  "dia": "11 e 12/fev",
   "topicos": "4.1.2 a 4.1.5, 4.2.1 a 4.2.6, 4.3.1 a 4.3.4, 4.5.2",
   "prova": [
    [
@@ -1180,7 +1162,6 @@
  },
  "rede": {
   "titulo": "Rede para engenharia de dados",
-  "dia": "16/fev",
   "topicos": "1.1.8, 4.1.1, 4.1.5",
   "prova": [
    [
@@ -1247,7 +1228,6 @@
  },
  "logs": {
   "titulo": "Monitoramento, logs e auditoria",
-  "dia": "17 e 18/fev",
   "topicos": "3.3.1 a 3.3.8, 4.4.1 a 4.4.5, 4.5.4",
   "prova": [
    [
@@ -1318,7 +1298,6 @@
  },
  "api-iac": {
   "titulo": "APIs de dados, infraestrutura como código e CI/CD",
-  "dia": "21 e 22/fev",
   "topicos": "1.1.4, 1.2.8, 1.4.3 a 1.4.6, 1.4.8, 1.4.9, 3.1.3, 3.1.5",
   "prova": [
    [
@@ -1389,7 +1368,6 @@
  },
  "governanca": {
   "titulo": "Governança: catálogo de negócio, linhagem e soberania",
-  "dia": "23 e 24/fev",
   "topicos": "2.2.6, 2.4.4, 4.1.7, 4.5.1, 4.5.3, 4.5.5 a 4.5.7",
   "prova": [
    [
@@ -1472,7 +1450,6 @@
  },
  "sql": {
   "titulo": "SQL que cai na prova",
-  "dia": "25/fev",
   "topicos": "3.2.3, 3.2.6, 3.4.1",
   "prova": [
    [
@@ -1514,7 +1491,6 @@
  },
  "diagnostico": {
   "titulo": "Qualidade, capacidade e diagnóstico",
-  "dia": "1 a 18/mar, na revisão",
   "topicos": "1.2.4, 1.2.7, 3.1.2, 3.2.2, 3.2.5, 3.3.4, 3.3.6, 3.4.1 a 3.4.5",
   "prova": [
    [

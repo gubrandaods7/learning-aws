@@ -276,16 +276,26 @@ a.t:hover{text-decoration:underline solid 1px;color:var(--ink)}
 .vb p{color:var(--ink2)}
 .vb a{font-size:15px;color:var(--ink2)}
 
-/* ---------- início e calendário ---------- */
-.prox{display:grid;grid-template-columns:repeat(5,minmax(0,1fr));gap:12px;margin-top:34px}
+/* ---------- início e passos ---------- */
+.prox{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:12px;margin-top:14px}
+.qvem{font-size:18px;margin-top:38px}
 .prox>*{background:var(--painel);border-radius:16px;padding:16px 18px 18px;text-decoration:none;font-size:15px;line-height:1.4;display:flex;flex-direction:column;gap:6px;min-height:150px}
-.prox a:hover{background:light-dark(#ececee,#202226)}
 .prox span{color:var(--ink2);font-size:14px}
-.prox b{font-size:16px;line-height:1.35;text-wrap:balance}
-.prox span:last-child{margin-top:auto}
-.prox .hoje{background:var(--marca);color:var(--sobre)}
-.prox .hoje:hover{background:var(--marca)}
-.prox .hoje span{color:inherit;opacity:.75}
+.prox :is(a,b){font-size:16px;font-weight:600;line-height:1.35;text-wrap:balance}
+.prox a{text-decoration:underline;text-decoration-color:var(--linha);text-underline-offset:4px}
+
+.prox .agora{background:var(--marca);color:var(--sobre)}
+.prox .agora span{color:inherit;opacity:.75}
+.prox .agora a{text-decoration-color:currentColor}
+.bola{width:44px;height:44px;margin:-8px;padding:8px;border:0;background:none;color:inherit;display:grid;place-items:center;cursor:pointer;flex:none}
+.prox .bola{width:auto;display:flex;align-items:center;gap:8px;margin:auto -8px -8px;font:inherit;font-size:14px;text-align:left}
+.bola .ic{width:28px;height:28px;padding:4px;border:2px solid currentColor;border-radius:50%;box-sizing:border-box}
+.bola[aria-pressed=false] .ic path{opacity:0}
+.bola[aria-pressed=false]:hover .ic path{opacity:.6}
+.bola[aria-pressed=true] .ic{background:var(--marca);border-color:var(--marca);color:var(--sobre)}
+.rodada{display:flex;flex-wrap:wrap;align-items:center;gap:8px 14px;margin-top:16px;font-size:15px;color:var(--ink2)}
+.rodada input{font:inherit;font-size:16px;color:var(--ink);background:var(--bg);border:1px solid var(--linha);border-radius:10px;min-height:44px;padding:0 12px}
+.rodada span{margin-left:auto}
 .prog{display:flex;align-items:center;gap:18px;margin-top:26px;font-size:15px;color:var(--ink2)}
 .prog div{flex:1;display:flex;gap:3px}
 .prog i{flex:1;height:8px;border-radius:2px;background:var(--linha)}
@@ -309,18 +319,17 @@ a.t:hover{text-decoration:underline solid 1px;color:var(--ink)}
 .mais a{background:var(--painel);border-radius:16px;padding:18px 22px;text-decoration:none}
 .mais a:hover{background:light-dark(#ececee,#202226)}
 .mais p{color:var(--ink2);font-size:15.500px;margin-top:2px}
-.sem{margin-top:34px}
-.sem h3{font-size:16px;color:var(--ink2);margin-bottom:6px}
-.sem a,.sem div{display:grid;grid-template-columns:112px minmax(0,1fr) 116px 64px;gap:4px 18px;align-items:baseline;padding:10px 12px;margin:0 -12px;border-radius:10px;text-decoration:none;font-size:16px;line-height:1.4}
-.sem a:hover{background:var(--painel)}
-.sem a b{text-decoration:underline;text-decoration-color:var(--linha);text-underline-offset:4px}
-.sem em{font-style:normal}
-.sem span{color:var(--ink2);font-size:15px}
-.sem span:last-child{text-align:right}
-.sem .hoje{background:var(--marca);color:var(--sobre)}
-.sem .hoje:hover{background:var(--marca)}
-.sem .hoje span{color:inherit}
-.sem .foi{opacity:.55}
+.sem{margin-top:44px}
+.sem h2{font-size:20px;margin-bottom:8px}
+.sem h2 span{font-size:15px;font-weight:400;color:var(--ink2);margin-left:8px}
+.sem div{display:grid;grid-template-columns:28px minmax(0,1fr) 116px 64px;gap:4px 18px;align-items:center;padding:9px 12px;margin:0 -12px;border-radius:10px;font-size:16px;line-height:1.4}
+.sem a{text-decoration:underline;text-decoration-color:var(--linha);text-underline-offset:4px}
+.sem b{font-weight:400}
+.sem div>span{color:var(--ink2);font-size:15px}
+.sem div>span:last-child{text-align:right}
+.sem .agora{background:var(--painel)}
+.sem .agora :is(a,b){font-weight:600}
+.sem .foi :is(a,b){color:var(--ink2)}
 
 /* ---------- prova e prática ---------- */
 .prosa h2.gp{font-size:28px;margin-top:84px;padding-top:30px;border-top:1px solid var(--linha)}
@@ -485,8 +494,8 @@ a.pos{text-decoration:underline;text-underline-offset:3px}
   .prosa td[data-l]:not(:first-child)::before{content:attr(data-l);display:block;font-size:13.500px;color:var(--ink2);margin-top:5px}
   pre{padding:14px;font-size:13px;border-radius:12px}
   .parte{margin-top:60px}
-  .sem a,.sem div{grid-template-columns:minmax(0,1fr) auto}
-  .sem b,.sem em{grid-column:1/-1;grid-row:2}
-  .sem span:nth-child(3){display:none}
+  .sem div{grid-template-columns:28px minmax(0,1fr) auto}
+  .sem div>span:nth-child(3){display:none}
+  .rodada span{margin-left:0;flex-basis:100%}
 }
 @media(prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}.fx{display:none}}

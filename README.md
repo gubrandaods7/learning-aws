@@ -11,7 +11,7 @@ São 96 páginas em sequência, e toda seção tem número (4.1, 4.2 e assim por
 
 O botão **PT | EN**, no alto do menu, troca o site inteiro de língua: textos, desenhos, questões, busca e glossário. Você continua na mesma seção, e o progresso é o mesmo nas duas. Nomes de tabelas, colunas e arquivos ficam em português nas duas, porque são os dos programas do laboratório.
 
-A página inicial mostra o que estudar no dia, quantos dias faltam para a prova e a página em que você parou.
+A página inicial mostra os próximos passos e a página em que você parou. O plano tem 74 passos em ordem, sem dia marcado: você marca cada um quando termina. Se informar a data da prova, aparece a contagem.
 
 Além dos temas:
 
@@ -38,6 +38,14 @@ Na mesma pasta:
 | `docs/index.html` | O site |
 | `docs/guia-visual.pdf` | Os mesmos 24 temas em 68 páginas, para imprimir (só em português) |
 | `docs/aula-fundamentos.html` | Aula interativa sobre formatos, partições e processamento (só em português) |
+
+### Em mais de um aparelho
+
+Aberto do arquivo, o progresso fica só naquele navegador. Publicado como página do Claude com banco de dados (capacidades `db` e `user`), o site grava temas, passos, laboratórios, simulados e a data da prova na conta de quem abre, e os aparelhos se atualizam sozinhos. Para gerar a cópia dessa página, com os links do material de apoio apontando para o GitHub:
+
+```bash
+python3 montar.py nuvem/index.html --extras dados/extras-claude.json
+```
 
 ## Laboratório no seu computador
 
@@ -74,7 +82,7 @@ Os arquivos de `laboratorio/aws/` são outra coisa: programas, políticas e mode
    - casos reais e exercícios: `exemplos/x1_guardar.py`, `exemplos/x2_mover.py` ou `exemplos/x3_operar.py`
    - termos e definições: `glossario.py`
    - perguntas e fontes: `dados/revisao.json`
-   - datas: `dados/cronograma.json`
+   - passos do plano: `dados/passos.json`. O primeiro campo identifica o passo no progresso salvo: não mude o de um passo que já existe
 2. Gere o site de novo. O programa para se alguma das 120 habilidades ficar sem seção ou sem questão, se uma questão estiver mal formada ou se um link interno não existir:
 
 ```bash
@@ -116,7 +124,7 @@ As cores têm sempre o mesmo significado: azul processa, verde guarda, laranja m
 - Os comandos dos laboratórios passaram pelo simulador moto, e a lógica dos programas rodou com os dados do gerador. Nada disso foi executado em uma conta real.
 - O simulado 3 foi escrito em 22/12/2026. Os fatos principais das respostas foram conferidos na documentação, mas ele ainda não foi resolvido às cegas.
 - As questões são originais, escritas a partir do guia oficial. Não há questões copiadas da prova. O gabarito dos simulados 1 e 2 foi resolvido de novo às cegas, mas pelo mesmo autor: se discordar de uma resposta, confira na documentação.
-- Nenhum material garante a aprovação. Antes de marcar a prova, faça também as 20 questões oficiais da AWS, gratuitas no Skill Builder. O simulado oficial completo exige assinatura. O **Calendário** diz o que fazer no lugar das aulas e dos simulados de fora.
+- Nenhum material garante a aprovação. Antes de marcar a prova, faça também as 20 questões oficiais da AWS, gratuitas no Skill Builder. O simulado oficial completo exige assinatura. A página **Passos** diz o que fazer no lugar das aulas e dos simulados de fora.
 
 ## Créditos
 
