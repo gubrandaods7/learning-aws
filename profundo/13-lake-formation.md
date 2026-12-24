@@ -1,6 +1,5 @@
 # Montar
 ## Do zero à primeira permissão {4.2.4 2.4.1}
-No **modelo do lake**, defina o grão da tabela, as colunas e as partições antes das concessões. Uma linha por venda, partição por dia e CPF restrito são três decisões distintas. O Glue Data Catalog descreve a tabela. O Lake Formation controla o acesso.
 1. Defina um **administrador do data lake**. Ele concede, mas não precisa ler os dados.
 2. **Registre** o local do S3 com um papel IAM. É esse papel que vai ler os arquivos em nome de todos.
 3. Nas configurações, tire o padrão que dá tudo a `IAMAllowedPrincipals` em bancos e tabelas novos.
@@ -8,20 +7,40 @@ No **modelo do lake**, defina o grão da tabela, as colunas e as partições ant
 5. Conceda `DESCRIBE` no banco e `SELECT` na tabela, ou por LF-Tag.
 6. Confira com o papel de um usuário comum, nunca com o seu.
 Se os arquivos usam SSE-KMS, o papel do registro precisa de `kms:Decrypt`. É o erro que mais aparece depois de configurar tudo certo.
-Se outras equipes já leem essas tabelas só com IAM e não podem parar, registre o local em **modo de acesso híbrido**. Os papéis que você incluir passam a obedecer ao Lake Formation, e os demais seguem com as permissões do IAM e do S3 até a migração terminar.
+Antes disso, defina o **modelo do lake**: o grão da tabela, as colunas e as partições. Uma linha por venda, partição por dia e CPF restrito são três decisões distintas.
+## As duas chaves da porta {4.2.4 4.1.2}
+```desenho
+grade(["IAM", "Lake Formation", "O que acontece"], [["+pode chamar o Athena", "+pode ler a tabela", "+lê"], ["+pode chamar o Athena", "-não concedeu", "-Insufficient Lake Formation permission(s)"], ["-não pode chamar", "+pode ler a tabela", "-Access Denied"], ["+pode chamar o Athena", "!ainda tem IAMAllowedPrincipals", "!lê tudo, sem filtro"]])
+```
+O acesso exige **as duas permissões**: o IAM precisa permitir chamar o serviço (inclusive `lakeformation:GetDataAccess`), e o Lake Formation precisa ter concedido o dado. Quem consulta **não precisa** de permissão direta no S3 quando o local está registrado.
+**A pegadinha do começo:** por compatibilidade, o catálogo dá tudo ao grupo `IAMAllowedPrincipals`. Enquanto essa concessão existir, suas regras parecem não funcionar. Remova nas tabelas que vai governar.
+## O que acontece quando alguém consulta {4.2.4 4.2.6}
+1. O analista roda um `SELECT` no Athena.
+2. O Athena pergunta ao Lake Formation o que aquele papel pode ver.
+3. O Lake Formation responde com as colunas e as linhas permitidas, e entrega uma **credencial temporária** só para aquele local do S3.
+4. O Athena lê, aplica o filtro e devolve.
+Por isso o papel do analista não precisa de `s3:GetObject`. Se ele tiver, é um atalho que fura a regra: dá para ler o arquivo direto. Retire.
+## Migrar sem parar quem já usa {4.2.4}
+No **modo de acesso híbrido**, a mesma tabela obedece a duas regras, conforme o papel:
+```desenho
+fluxo({"a": (0, 0, "user", "Papel incluído", "já migrou", "gov"), "b": (0, 1, "user", "Outros papéis", "ainda não migraram", "n"), "l": (1, 0, "esc", "Lake Formation", "tabela, coluna e linha", "gov"), "i": (1, 1, "chave", "IAM e S3", "como sempre foi", "n"), "t": (2, .5, "tab", "Mesma tabela", "nada foi copiado", "store")}, ["a>l", "b>i", "l>t", "i>t"], "Inclua um papel por vez, até não sobrar ninguém no caminho antigo.")
+```
 ## Quem obedece ao Lake Formation {4.2.4 4.5.6}
-| Motor | Tabela e coluna | Linha e célula |
-| Athena | Sim | Sim |
-| Redshift Spectrum | Sim | Sim |
-| Glue ETL | Tabela, sim. Coluna, só do Glue 5.0 em diante | Só do Glue 5.0 em diante |
-| EMR com Spark | Sim | Sim, com o recurso ligado no cluster ou no Serverless |
-| Amazon Quick | Sim, pelo Athena | Sim, pelo Athena |
-| Acesso direto ao S3 pelo SDK | **Não** | **Não** |
+```desenho
+grade(["Motor", "Tabela e coluna", "Linha e célula"], [["Athena", "+sim", "+sim"], ["Redshift Spectrum", "+sim", "+sim"], ["Glue ETL", "!coluna, só do Glue 5.0 em diante", "!só do Glue 5.0 em diante"], ["EMR com Spark", "+sim", "!sim, com o recurso ligado"], ["Amazon Quick, pelo Athena", "+sim", "+sim"], ["Leitura direta no S3 pelo SDK", "-não", "-não"]])
+```
 A última linha explica por que `s3:GetObject` solto na política do analista desmonta o controle. Desde junho de 2026, o Lake Formation também pode entregar credenciais temporárias para ler os arquivos de uma tabela, com base na permissão dela, mas só a quem tem acesso à tabela inteira, sem filtro de linha ou coluna.
 Confira também a **saída**. Uma consulta do Athena pode gravar o resultado no S3 com as colunas que o autor podia ler. O Lake Formation não reaplica o filtro nesse arquivo. Separe workgroups e prefixos de resultados por perfil e restrinja o acesso no IAM, S3 e KMS.
 Para programas que só sabem ler S3 direto, existe o **S3 Access Grants**: liga pessoas e grupos do diretório da empresa a prefixos, com credencial temporária.
 Para trazer dados de um banco ou de logs, o Lake Formation tem **blueprints**: modelos prontos que montam um fluxo do Glue, com carga completa ou incremental.
 # Conceder
+## LF-Tags: conceder por etiqueta {4.2.5 4.2.4}
+Com 500 tabelas e 40 equipes, conceder uma a uma não funciona. Você etiqueta recursos e concede a uma **expressão de etiquetas**. Tabela nova já nasce com acesso correto quando recebe a etiqueta.
+Um recurso aceita **um só valor** por etiqueta. Várias etiquetas na mesma concessão funcionam como “E”: o recurso precisa ter todas.
+| Modelo | Como decide | Na AWS |
+| RBAC | Pelo papel da pessoa | Papéis IAM, roles do Redshift |
+| TBAC | Pela etiqueta do recurso | LF-Tags |
+| ABAC | Comparando atributos da pessoa e do recurso | Condições IAM com `aws:PrincipalTag`, ABAC no Lake Formation |
 ## Desenhar as etiquetas {4.2.5 4.5.7}
 Poucas chaves, com valores que o negócio entende:
 | Chave | Valores | Quem define |
@@ -38,8 +57,27 @@ Quando usar cada forma:
 | LF-Tag | Muitas tabelas e equipes, crescimento constante |
 | Atributo da pessoa (ABAC) | Regra que segue o cadastro, como “cada um vê a própria filial” |
 ## Filtro de dados por dentro {4.2.5 4.3.1}
-Um filtro junta **quais colunas** e **quais linhas**. A expressão de linha usa a sintaxe do `WHERE` de PartiQL: `uf = 'SP' AND valor < 10000`. Colunas e linhas juntas formam a segurança **por célula**.
-A expressão aceita comparações simples, não uma consulta inteira. E o filtro vale para `SELECT`, não para gravação.
+Um filtro junta **quais colunas** e **quais linhas**. Os dois juntos formam a segurança **por célula**. Este mostra só as linhas de SP e esconde o CPF:
+```bash
+aws lakeformation create-data-cells-filter --table-data '{
+  "TableCatalogId": "111122223333", "DatabaseName": "prata", "TableName": "clientes",
+  "Name": "analista_sp", "RowFilter": {"FilterExpression": "uf = '"'SP'"'"},
+  "ColumnWildcard": {"ExcludedColumnNames": ["cpf"]}}'
+
+aws lakeformation grant-permissions --permissions SELECT \
+  --principal DataLakePrincipalIdentifier=arn:aws:iam::111122223333:role/analista-sp \
+  --resource '{"DataCellsFilter": {"TableCatalogId": "111122223333",
+     "DatabaseName": "prata", "TableName": "clientes", "Name": "analista_sp"}}'
+```
+A expressão de linha usa a sintaxe do `WHERE` de PartiQL, como `uf = 'SP' AND valor < 10000`. Aceita comparações simples, não uma consulta inteira. E o filtro vale para `SELECT`, não para gravação.
+## Permissões que não são de leitura {4.2.4 4.2.6}
+| Permissão | Libera |
+| `DESCRIBE` | Ver que a tabela existe e o schema |
+| `SELECT` | Consultar |
+| `INSERT`, `DELETE`, `ALTER`, `DROP` | Mudar dados ou a própria tabela |
+| `CREATE_TABLE` | Criar tabelas em um banco |
+| `DATA_LOCATION_ACCESS` | Criar tabela apontando para um local registrado do S3 |
+| Concessão repassável | Permite conceder a outros o que recebeu |
 # Operar
 ## Erros comuns e o que olhar {3.3.4 4.2.4 4.2.6}
 | Sintoma | Causa provável |

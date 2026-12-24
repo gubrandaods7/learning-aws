@@ -119,7 +119,7 @@ fita([("Sem ajuda", "!relatório,_40_min !relatório,_30_min +painel,_2_s", "o p
 Um limite comum é o `JOIN` que gera mais de 1 bilhão de linhas, sinal de condição esquecida.
 Para separar de vez, dê um warehouse a cada equipe, com data sharing.
 ## Rodar SQL sem conexão aberta: Data API {3.1.3 1.2.8 1.3.1}
-Uma Lambda vive no máximo 15 minutos. Como ela dispara uma carga de 40?
+Uma Lambda vive no máximo 30 minutos. Como ela dispara uma carga de 40?
 ```desenho
 linha([("0 s", "Lambda chama", "a Data API devolve um id na hora", "proc"), ("2 s", "Lambda termina", "e para de custar", "n"), ("40 min", "Carga termina", "o SQL rodou no Redshift", "store"), ("Em seguida", "EventBridge avisa", "e o próximo passo começa", "move")])
 ```

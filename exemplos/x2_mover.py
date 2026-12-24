@@ -14,11 +14,7 @@ ex("migracao",
  "Origem e destino têm 2 linhas cada. Parece certo.",
  cod("09_cdc.py", "confere"), saida("09_cdc", "confere"),
  "A linha 3 está diferente: SC na origem, PR no destino. Comparar coluna a coluna é o que a **validação de dados** do DMS faz, e é a resposta quando a questão pede garantia de que nada se perdeu."))
-mais("migracao",
-("O que costuma travar uma tarefa do DMS",
- tabela(("Problema", "O que fazer"), [("Tabela enorme demora dias", "Carga paralela por partição ou por faixa de chave"), ("Colunas com textos ou imagens grandes (LOB)", "Modo LOB limitado, com o tamanho máximo real. O modo completo é bem mais lento"), ("Tabela sem chave primária", "Crie uma. Sem ela, `UPDATE` e `DELETE` ficam lentos ou falham"), ("Atraso do CDC só cresce", "Instância maior, menos tabelas por tarefa, índice no destino"), ("O log da origem foi apagado", "Aumente a retenção do log antes de começar")])),
-("Três serviços de arquivo que se confundem",
- tabela(("Serviço", "Verbo", "Exemplo"), [("DataSync", "Copiar", "Levar 50 TB do servidor de arquivos para o S3 toda noite"), ("Storage Gateway", "Usar no lugar", "A aplicação antiga continua gravando em uma pasta de rede, e o arquivo aparece no S3"), ("Transfer Family", "Receber", "O fornecedor envia por SFTP, como sempre fez")])))
+mais("migracao")                                                        # tudo em profundo/09-migracao.md
 # ---------------------------------------------------------------- 10
 ex("lambda",
 ("Caso real: quando sair da Lambda cortou 90% da conta",
@@ -35,14 +31,7 @@ ex("lambda",
  "A Lambda lê da fila em lotes. Se uma mensagem falha e a função levanta erro, as quatro voltam, inclusive as que já foram gravadas. Com `ReportBatchItemFailures` ligado, a função diz quais falharam.",
  cod("10_lambda.py", "fila"), saida("10_lambda", "fila"),
  "Só `m2` e `m3` voltam para a fila. Depois de algumas tentativas, vão para a DLQ."))
-mais("lambda",
-("Partida fria",
- "Quando não há ambiente livre, a Lambda precisa criar um: baixar o código, iniciar o runtime e rodar o que está fora do handler. Isso soma de milissegundos a alguns segundos. As chamadas seguintes reaproveitam o ambiente.",
- lista("Abra conexões e clientes **fora do handler**, para reaproveitar.", "Mais memória traz mais CPU e encurta a partida.", "**SnapStart** retoma de uma foto já iniciada, em Java, Python e .NET.", "**Concorrência provisionada** mantém ambientes prontos, e você paga por eles.")),
-("Reservada ou provisionada",
- tabela(("", "Reservada", "Provisionada"), [("O que faz", "Separa uma fatia do limite da conta, que também vira o teto", "Deixa ambientes prontos antes do pedido"), ("Resolve", "Uma função que consome o limite das outras, ou um banco que não aguenta", "Partida fria"), ("Custa a mais?", "Não", "Sim")])),
-("Ajustes para ler fila e stream",
- tabela(("Ajuste", "Efeito"), [("`BatchSize` e `MaximumBatchingWindow`", "Junta mais registros por chamada: mais barato, mais atraso"), ("`ParallelizationFactor`", "Até 10 lotes por shard ao mesmo tempo, mantendo a ordem por chave"), ("`BisectBatchOnFunctionError`", "Divide o lote que falhou até isolar o registro ruim"), ("`MaximumRecordAgeInSeconds` e `MaximumRetryAttempts`", "Desiste do registro velho, para não travar o shard"), ("`MaximumConcurrency` (SQS)", "Limita quantas cópias leem a fila, para proteger o banco")])))
+mais("lambda")                                                          # tudo em profundo/10-lambda.md
 # ---------------------------------------------------------------- 11
 ex("glue",
 ("Caso real: o Itaú escolheu o Glue para o data mesh",
@@ -58,13 +47,7 @@ ex("glue",
  "A função `prepara` não muda nada. O que muda é de onde ela lê e onde grava. É por isso que vale separar a lógica do resto: você testa no seu computador e só troca as pontas.",
  src("python", 'bruto = gc.create_dynamic_frame.from_catalog(\n    database="bronze", table_name="pedidos",\n    push_down_predicate="dia = \'2027-01-28\'",      # nem lista as outras pastas\n    transformation_ctx="bruto").toDF()             # o bookmark depende deste nome\n\ntudo = prepara(bruto).withColumn("motivo", motivo())\n# ... grava bons e ruins ...\njob.commit()                                        # sem isto, o bookmark não avança'),
  "Este trecho é de referência: precisa do ambiente do Glue e não foi executado."))
-mais("glue",
-("Ler menos e ler em paralelo",
- tabela(("Situação", "Opção"), [("Só preciso de um dia de uma tabela particionada", "`push_down_predicate`: filtra partições antes de ler"), ("São milhões de partições no catálogo", "`catalogPartitionPredicate`: filtra já no catálogo, usando o índice de partição"), ("Milhares de arquivos pequenos", "`groupFiles` e `groupSize`: junta vários em uma tarefa"), ("Tabela grande por JDBC", "`hashfield` ou `hashexpression` com `hashpartitions`: abre várias conexões")])),
-("Tipos de job",
- tabela(("Tipo", "Para"), [("Spark", "ETL em volume, o caso comum"), ("Spark Streaming", "Ler Kinesis ou Kafka em microlotes, o tempo todo ligado"), ("Python shell", "Script pequeno, sem Spark: chamar API, rodar SQL no Redshift. Usa uma fração de DPU"), ("Glue Studio", "O mesmo job Spark, montado em tela visual")])),
-("DPU parada também custa",
- "Antes de aumentar os workers, veja as métricas do job. Se a memória está em 30% e a CPU parada, mais máquina só aumenta a conta. Se a memória passa de 50%, o limite seguro na documentação do Glue, e continua subindo, ou se há derramamento em disco, um worker com mais memória resolve melhor do que mais workers."))
+mais("glue")                                                            # tudo em profundo/11-glue.md
 # ---------------------------------------------------------------- 12
 ex("athena",
 ("Caso real: a AppsFlyer trocou o HBase pelo Athena e cortou 80%",
@@ -80,15 +63,7 @@ ex("athena",
  "Um painel lê 400 GB a cada hora. A saída é resumir uma vez por dia e apontar o painel para o resumo.",
  cod("12_athena.py", "custo"), saida("12_athena", "custo"),
  "No preço de referência de US$ 5 por TB, a conta cai mais de 95%. O resumo é um `CREATE TABLE AS` agendado, ou um `INSERT INTO` por dia."))
-mais("athena",
-("Como ele decide o que ler",
- "Três peneiras, nesta ordem. Cada uma só funciona se os dados foram gravados pensando nela.",
- passos("**Partição:** o filtro em `dia` escolhe as pastas.", "**Coluna:** no Parquet, só as colunas citadas são lidas. É por isso que `SELECT *` sai caro.", "**Grupo de linhas:** o mínimo e o máximo de cada grupo eliminam o que está fora do filtro. Só ajuda se os dados estiverem ordenados por aquela coluna.")),
-("Partição ou bucket",
- tabela(("", "Partição", "Bucketing"), [("Divide por", "Valor da coluna, em pastas", "Hash da coluna, em um número fixo de arquivos"), ("Boa para", "Poucos valores: data, região", "Muitos valores: cliente, produto"), ("Se errar", "Milhões de pastas minúsculas", "Arquivos desiguais")]),
- "As duas se combinam: partição por dia e bucket por cliente."),
-("Cuidados do dia a dia",
- lista("O Athena cobra no mínimo **10 MB por consulta**, mesmo que leia menos.", "Cada resultado vira um arquivo no S3. Ponha uma regra de lifecycle nessa pasta.", "Não conte com `LIMIT 10` para gastar menos. Quem garante isso é o filtro de partição.", "Para aceitar parâmetros de fora, use consultas preparadas. Montar SQL colando texto abre a porta para injeção.")))
+mais("athena")                                                          # tudo em profundo/12-athena.md
 # ---------------------------------------------------------------- 13
 ex("lake-formation",
 ("Caso real: o financeiro da Amazon centralizou a permissão, não os dados",
@@ -105,13 +80,7 @@ ex("lake-formation",
  cod("13_lake_formation.py", "nova"), saida("13_lake_formation", "depois"),
  "Na AWS, a mesma concessão é um comando só:",
  src("bash", "aws lakeformation grant-permissions \\\n  --principal DataLakePrincipalIdentifier=arn:aws:iam::111122223333:role/analista_vendas \\\n  --permissions SELECT DESCRIBE \\\n  --resource '{\"LFTagPolicy\": {\"ResourceType\": \"TABLE\", \"Expression\": [\n      {\"TagKey\": \"dominio\",  \"TagValues\": [\"vendas\"]},\n      {\"TagKey\": \"sensivel\", \"TagValues\": [\"nao\"]}]}}'")))
-mais("lake-formation",
-("O que acontece quando alguém consulta",
- passos("O analista roda um `SELECT` no Athena.", "O Athena pergunta ao Lake Formation o que aquele papel pode ver.", "O Lake Formation responde com as colunas e as linhas permitidas, e entrega uma **credencial temporária** só para aquele local do S3.", "O Athena lê, aplica o filtro e devolve."),
- "Por isso o papel do analista não precisa de `s3:GetObject`. Se ele tiver, é um atalho que fura a regra: dá para ler o arquivo direto. Retire."),
-("Permissões que não são de leitura",
- tabela(("Permissão", "Libera"), [("`DESCRIBE`", "Ver que a tabela existe e o schema"), ("`SELECT`", "Consultar"), ("`INSERT`, `DELETE`, `ALTER`, `DROP`", "Mudar dados ou a própria tabela"), ("`CREATE_TABLE`", "Criar tabelas em um banco"), ("`DATA_LOCATION_ACCESS`", "Criar tabela apontando para um local registrado do S3"), ("Concessão repassável", "Permite conceder a outros o que recebeu")]),
- "O **modo híbrido** deixa as duas regras conviverem: alguns papéis seguem no IAM, outros já passam pelo Lake Formation. É o caminho para migrar sem parar quem já usa."))
+mais("lake-formation")                                                  # tudo em profundo/13-lake-formation.md
 # ---------------------------------------------------------------- 14
 ex("emr-spark",
 ("Caso real: a Socure largou o cluster próprio e pagou metade",
@@ -126,18 +95,7 @@ ex("emr-spark",
  "O plano também mostra o que o Spark conseguiu empurrar para a leitura.",
  saida("14_spark", "filtro"),
  "`PartitionFilters` quer dizer que só a pasta do dia foi aberta. `PushedFilters` quer dizer que o Parquet usou o mínimo e o máximo de cada grupo. Se o filtro não aparece aqui, o Spark está lendo tudo e descartando depois. O culpado comum é uma função em volta da coluna, como `year(dia) = 2027`."))
-mais("emr-spark",
-("Quantas partições no shuffle",
- "O padrão do Spark é 200, não importa o tamanho. Mire em cerca de 128 MB por tarefa.",
- conta([("Dado que passa pelo shuffle", "12 GB", "12.288 MB"), ("Tamanho por tarefa", "alvo", "128 MB"), ("Partições", "12.288 ÷ 128", "96")]),
- "Com 2 TB, as mesmas 200 partições dariam 10 GB por tarefa, e o executor morreria sem memória."),
-("O que o AQE resolve sozinho",
- "A execução adaptativa vem ligada desde o Spark 3.2. Ela olha o tamanho real dos dados depois de cada shuffle e:",
- lista("junta partições pequenas demais;", "troca o `JOIN` para broadcast se uma das tabelas ficou pequena depois do filtro;", "divide a partição com skew em pedaços."),
- "O que ela não faz é adivinhar antes do primeiro shuffle. Filtro cedo e broadcast explícito continuam valendo."),
-("Escolher os nós",
- tabela(("Escolha", "Opções", "Regra prática"), [("Tipo de grupo", "Grupos de instância ou frotas", "Frota aceita vários tipos e zonas, e sofre menos quando o Spot acaba"), ("Core ou tarefa", "Core guarda HDFS, tarefa só calcula", "Spot em tarefa, sob demanda em core e primário"), ("Família", "Geral, memória ou computação", "Memória para `JOIN` grande e cache; computação para transformação simples")]),
- "Use `cache()` só quando o mesmo DataFrame é usado duas vezes ou mais. Fora disso, ele ocupa a memória que o shuffle precisaria."))
+mais("emr-spark")                                                       # tudo em profundo/14-emr-spark.md
 # ---------------------------------------------------------------- 15
 ex("kinesis",
 ("Caso real: a pane de novembro de 2020",
@@ -157,14 +115,7 @@ ex("kinesis",
 ("Na prática: reenviar só o que falhou",
  "`PutRecords` pode dar certo pela metade. A chamada não levanta erro, só devolve `FailedRecordCount` maior que zero. Quem ignora esse número perde dado sem perceber.",
  cod("15_kinesis.py", "reenvia"), saida("15_kinesis", "reenvia")))
-mais("kinesis",
-("Quem grava e quem lê",
- tabela(("Peça", "Faz", "Detalhe"), [("SDK (`PutRecords`)", "Até 500 registros por chamada", "Você cuida da falha parcial"), ("KPL", "Biblioteca que junta, agrupa e repete sozinha", "O consumidor precisa desagrupar; a KCL já faz"), ("Kinesis Agent", "Programa que lê arquivos de log do servidor", "Sem escrever código"), ("KCL", "Biblioteca de consumo, divide os shards entre as máquinas", "Guarda a posição de leitura em uma tabela do DynamoDB"), ("Lambda", "Consumo sem servidor", "Um lote por shard por vez, ou mais com `ParallelizationFactor`")]),
- "Se o consumidor com KCL está lento e o stream está folgado, olhe a tabela do DynamoDB: ela pode estar sem capacidade."),
-("Pelo menos uma vez",
- "O Kinesis garante que o registro chega, não que chega uma vez só. O produtor repete quando não recebe resposta, e o consumidor repete quando cai antes de salvar a posição. Trate a repetição no destino: chave única com `MERGE`, ou gravação condicional no DynamoDB."),
-("Dividir e juntar shards",
- "Dividir dobra a vazão daquela faixa, e juntar economiza. O shard antigo continua legível até os dados vencerem, e a ordem se mantém se o consumidor terminar o pai antes de começar os filhos. No modo sob demanda, o Kinesis faz isso sozinho."))
+mais("kinesis")                                                         # tudo em profundo/15-kinesis.md
 # ---------------------------------------------------------------- 16
 ex("msk-flink",
 ("Caso real: de 61 minutos para 1,2 segundo na Delivery Hero",
@@ -181,12 +132,7 @@ ex("msk-flink",
  "Cinco compras do mesmo cartão em um minuto, em Flink SQL. Referência, não executado.",
  src("sql", "SELECT cartao, window_start, COUNT(*) AS compras\nFROM TABLE(HOP(TABLE compras, DESCRIPTOR(ts),\n               INTERVAL '10' SECOND, INTERVAL '1' MINUTE))   -- desliza a cada 10 s\nGROUP BY cartao, window_start, window_end\nHAVING COUNT(*) >= 5;"),
  "Janela deslizante, e não fixa: com a fixa, três compras às 10:00:55 e duas às 10:01:05 cairiam em janelas diferentes e ninguém perceberia."))
-mais("msk-flink",
-("Kafka em cinco palavras",
- tabela(("Palavra", "O que é", "Equivale no Kinesis"), [("Tópico", "O nome do fluxo", "Stream"), ("Partição", "Divisão que dá paralelismo e ordem", "Shard"), ("Offset", "Posição de leitura", "Número de sequência"), ("Grupo de consumidores", "Máquinas que dividem as partições entre si", "Aplicação KCL"), ("Réplica", "Cópia em outro broker, para não perder dado", "Feito pela AWS, sem configurar")]),
- "Dois consumidores no mesmo grupo dividem o trabalho. Em grupos diferentes, cada um lê tudo. Mais consumidores do que partições deixa gente parada."),
-("Checkpoint e savepoint",
- "O **checkpoint** é automático: o Flink grava o estado no S3 de tempos em tempos e, se cair, volta dali com a contagem certa. O **savepoint** é uma foto que você pede, para atualizar o código e continuar de onde parou. No serviço gerenciado, ele se chama snapshot."))
+mais("msk-flink")                                                       # tudo em profundo/16-msk-flink.md
 # ---------------------------------------------------------------- 17
 ex("orquestracao",
 ("Caso real: 2 milhões de fluxos no Itaú",
@@ -201,11 +147,4 @@ ex("orquestracao",
 ("Na prática: não iniciar a mesma carga duas vezes",
  "Dê nome à execução. Um fluxo Standard recusa um nome repetido por 90 dias, então um agendador que dispara duas vezes não causa estrago.",
  src("python", 'sf.start_execution(stateMachineArn=arn,\n                   name=f"carga-{dia}",          # carga-2027-02-13\n                   input=json.dumps({"carga": dia, "ruins": ruins}))\n# segunda chamada com o mesmo nome e outra entrada: ExecutionAlreadyExists')))
-mais("orquestracao",
-("Três jeitos de chamar um serviço",
- tabela(("Padrão", "O fluxo", "Use para"), [("Pedido e resposta", "Segue assim que a chamada é aceita", "Mandar mensagem, gravar item"), ("`.sync`", "Espera o trabalho terminar", "Job do Glue, consulta no Athena, etapa do EMR"), ("`.waitForTaskToken`", "Para até alguém devolver o código", "Aprovação humana, sistema externo")]),
- "Esquecer o `.sync` é um erro clássico: o fluxo fica verde em um segundo, enquanto o job do Glue ainda nem começou."),
-("O que cabe entre as etapas",
- "Cada estado recebe e entrega no máximo **256 KB**. Passe o endereço do arquivo no S3, nunca o arquivo. Para milhões de objetos, o **Map distribuído** lê a lista direto do S3 e guarda os resultados lá."),
-("Fila bem configurada",
- lista("**Espera longa** (`WaitTimeSeconds` de até 20): menos chamadas vazias, conta menor.", "**`maxReceiveCount`** de pelo menos 5 antes da DLQ quando quem lê é a Lambda, como a AWS recomenda. Com 1, uma falha passageira já condena a mensagem.", "**Retenção da DLQ maior** que a da fila de origem, porque na fila padrão o relógio da mensagem não zera na mudança.", "**Reenvio da DLQ** pelo próprio console, depois de corrigir a causa.")))
+mais("orquestracao")                                                    # tudo em profundo/17-orquestracao.md

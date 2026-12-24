@@ -12,7 +12,7 @@ roteiros/*.md usa o mesmo formato, para os laboratórios na AWS e as páginas de
 import pathlib, re
 import desenho as D
 PASTA = pathlib.Path(__file__).parent / "profundo"
-NOS = {k: getattr(D, k) for k in ("fluxo", "quadros", "barras", "grade", "fita", "lados", "conta", "linha", "escolha", "seg", "figura", "ft")}
+NOS = {k: getattr(D, k) for k in ("fluxo", "quadros", "barras", "grade", "fita", "lados", "conta", "linha", "escolha", "seg", "figura", "ft", "texto", "colunas")}
 
 def corpo(ls, onde):
     h, i = [], 0

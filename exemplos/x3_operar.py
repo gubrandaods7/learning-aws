@@ -15,15 +15,7 @@ ex("seguranca",
  "O KMS não recebe o arquivo. Ele entrega uma chave de dados em duas versões: aberta, para usar agora e jogar fora, e cifrada, para guardar ao lado do dado.",
  cod("18_seguranca.py", "envelope"), saida("18_seguranca", "envelope"),
  "Quem roubar o disco leva o dado cifrado e a chave cifrada, e não consegue abrir nenhum dos dois sem passar pela política da chave no KMS."))
-mais("seguranca",
-("A ordem em que a AWS decide",
- passos("Existe algum **Deny** que se aplique, em qualquer política? Acabou: negado.", "Em conta-membro, confira o limite das **SCPs** aplicáveis.", "A política do **recurso** permite? Na mesma conta, isso pode bastar.", "A política da **identidade** permite?", "Há **limite de permissões** ou política de sessão? Também precisam permitir.", "Ninguém permitiu: negado."),
- "Para um dado com KMS, a chave entra como mais uma porta, com a própria política."),
-("Como a senha troca sem derrubar o sistema",
- "Na rotação por Lambda, a função cria a senha nova, aplica no banco, testa e só então marca como atual. O rótulo `AWSPREVIOUS` identifica a versão anterior do segredo. A senha antiga pode já ter sido invalidada no banco.",
- "Com a estratégia de **dois usuários alternados**, nunca há um instante em que a senha em uso deixa de valer. É a resposta para “rotação sem parada”."),
-("KMS em volume alto",
- "Ler milhões de objetos com SSE-KMS pode gerar milhões de chamadas ao KMS, com custo e limite. A **S3 Bucket Key** usa uma chave intermediária por bucket e reduz essas chamadas em até 99%. Para objetos antigos, confira se a opção foi aplicada a cada um."))
+mais("seguranca")                                                       # tudo em profundo/18-seguranca.md
 # ---------------------------------------------------------------- 19
 ex("rede",
 ("Caso real: 93% menos tráfego no NAT",
@@ -39,12 +31,7 @@ ex("rede",
  cod("modelos/rede.yaml", "grupos"),
  "E o caminho gratuito até o S3:", cod("modelos/rede.yaml", "endpoint"),
  "O `cfn-lint`, que confere modelos do CloudFormation, não apontou erro. O modelo não foi implantado em uma conta."))
-mais("rede",
-("Por que o nome do serviço muda de endereço",
- "Um endpoint de interface cria um IP privado na sua sub-rede. Com o **DNS privado** ligado, o nome público do serviço, como `secretsmanager.us-east-1.amazonaws.com`, passa a apontar para esse IP. O código não muda.",
- "Se a chamada continua saindo pela internet, confira se o DNS está ligado na VPC e se o security group do endpoint aceita a porta 443 vinda do seu recurso."),
-("Lambda e Redshift dentro da rede",
- lista("**Lambda em VPC** perde a saída para a internet. Para alcançar a internet, precisa de NAT; para a AWS, de endpoints.", "**Enhanced VPC Routing** no Redshift faz `COPY` e `UNLOAD` passarem pela sua VPC. É a resposta para “todo tráfego com o S3 precisa ser privado e controlado”.", "**VPC Flow Logs** registram quem falou com quem e se foi aceito. `REJECT` na porta do banco quer dizer security group ou NACL.")))
+mais("rede")                                                            # tudo em profundo/19-rede.md
 # ---------------------------------------------------------------- 20
 ex("logs",
 ("Caso real: quando o próprio monitoramento caiu",
@@ -60,16 +47,7 @@ ex("logs",
  "Quem mais reclamou depois disso?",
  cod("20_cloudtrail.py", "erros"), saida("20_cloudtrail", "erros"),
  "O painel começou a falhar dois minutos depois. Ver erros por papel e por hora é uma das consultas mais úteis para guardar pronta. Os dados são ilustrativos, no formato real do CloudTrail. As consultas rodaram no DuckDB; no Athena, troque `strftime` por `date_format`."))
-mais("logs",
-("Ler um evento do CloudTrail",
- tabela(("Campo", "Responde"), [("`userIdentity`", "Quem: usuário, papel assumido ou serviço"), ("`eventSource` e `eventName`", "O quê: serviço e ação"), ("`sourceIPAddress`", "De onde. Nome de serviço quando foi a própria AWS"), ("`requestParameters`", "Em qual recurso, com quais opções"), ("`errorCode`", "Se falhou, e por quê"), ("`sharedEventID`", "O mesmo evento visto por duas contas")]),
- "Papel assumido esconde a pessoa. Procure o `AssumeRole` anterior, ou exija `sourceIdentity`, que acompanha a pessoa de papel em papel."),
-("Criar métrica a partir do código",
- "Há três formas de transformar o que o job sabe em um número no CloudWatch:",
- tabela(("Forma", "Como", "Quando"), [("Filtro de métrica", "Conta um padrão no texto do log", "Você não pode mudar o código"), ("`PutMetricData`", "Chamada de API", "Poucos pontos por minuto"), ("Formato embutido (EMF)", "Escreve um JSON no log, e vira métrica", "Lambda e volume alto, sem chamada extra")])),
-("Quatro perguntas sobre qualquer pipeline",
- lista("**Chegou?** Hora do último dado.", "**Chegou inteiro?** Linhas de hoje contra a média.", "**Está certo?** Nota de qualidade.", "**Quanto custou?** DPU-hora ou TB lidos, por execução."),
- "Sem essas quatro, o primeiro a descobrir o problema é quem usa o painel."))
+mais("logs")                                                            # tudo em profundo/20-logs.md
 # ---------------------------------------------------------------- 21
 ex("api-iac",
 ("Caso real: no Nubank, ninguém conserta servidor",
@@ -85,15 +63,7 @@ ex("api-iac",
  "Função, fila de falhas e alarme no mesmo arquivo. Em uma invocação assíncrona, se o erro da função persistir após duas novas tentativas, a Lambda envia o registro da falha à fila. O alarme acompanha as mensagens visíveis.",
  cod("modelos/sam.yaml", "sam"),
  "O `cfn-lint` verifica o modelo. Para executá-lo, ainda faltam o código `src/app.py` com a função `valida` e a origem dos eventos. A política dá acesso ao bucket do `Ambiente`. O gatilho precisa ser configurado à parte."))
-mais("api-iac",
-("Trocar a versão com segurança",
- "Na Lambda, um **alias** aponta para uma versão, e o CodeDeploy move o tráfego de uma para outra:",
- tabela(("Estratégia", "Como move", "Quando"), [("Canário", "10% agora, o resto depois de alguns minutos", "Ver se quebra com pouca gente"), ("Linear", "10% a cada N minutos", "Volume alto, erro que demora a aparecer"), ("Tudo de uma vez", "100% na hora", "Homologação")]),
- "Ligue um alarme do CloudWatch à troca. Se ele disparar, o CodeDeploy volta sozinho para a versão anterior."),
-("Não apague os dados junto",
- "Por padrão, tirar um recurso do modelo apaga o recurso. Para bancos e buckets, declare o contrário:",
- src("yaml", "Pedidos:\n  Type: AWS::DynamoDB::Table\n  DeletionPolicy: Retain            # sai da stack, mas continua na conta\n  UpdateReplacePolicy: Retain       # vale também quando a mudança exige recriar"),
- "Antes de aplicar, leia o change set e procure a palavra **Replacement**. Ela avisa que o recurso será recriado, e mudar a chave de uma tabela do DynamoDB, por exemplo, faz isso."))
+mais("api-iac")                                                         # tudo em profundo/21-api-iac.md
 # ---------------------------------------------------------------- 22
 ex("governanca",
 ("Caso real: 3.100 tabelas abertas no Itaú",
@@ -110,13 +80,7 @@ ex("governanca",
  "Renomear `vl_total` na bronze parece um detalhe. A linhagem responde o que depende dela.",
  cod("22_contrato.py", "impacto"), saida("22_contrato", "impacto"),
  "Chegou ao painel da diretoria. No SageMaker Catalog, este mesmo grafo é montado sozinho a partir dos jobs do Glue e das consultas do Redshift."))
-mais("governanca",
-("O caminho de um pedido de acesso",
- passos("O dono **publica** o ativo, com descrição, glossário e nota de qualidade.", "Alguém de outro projeto **encontra** na busca e pede assinatura, dizendo o motivo.", "O dono **aprova**, e pode limitar linhas e colunas.", "Nos ativos gerenciados, o catálogo usa o Lake Formation para tabelas do Glue e o compartilhamento de dados para o Redshift.", "Ao revogar a assinatura, confira se o acesso foi removido na origem. O responsável pode optar por mantê-lo.")),
-("Atender a um pedido de exclusão",
- "A LGPD dá à pessoa o direito de pedir que os dados dela sejam apagados. Em um data lake, um `DELETE` não basta:",
- passos("Ache onde a pessoa está. A linhagem e o catálogo mostram as cópias.", "Em tabela Iceberg, rode `DELETE` pelo identificador.", "Verifique se `OPTIMIZE` reescreveu os arquivos com exclusões. Remova referências vencidas e órfãos com `VACUUM`, respeitando a retenção.", "Confira versões antigas no S3, backups e quarentena.", "Registre o que foi feito."),
- "Uma alternativa é cifrar os dados de cada pessoa com uma chave própria. Apagada a chave, todas as cópias ficam ilegíveis."))
+mais("governanca")                                                      # tudo em profundo/22-governanca.md
 # ---------------------------------------------------------------- 23
 ex("sql",
 ("Pergunta real 1: quantas visitas, e não quantos cliques?",
@@ -131,13 +95,7 @@ ex("sql",
  "O cadastro chega inteiro a cada carga, mesmo sem mudança. A dimensão com histórico, chamada de **SCD tipo 2**, guarda cada versão com começo e fim.",
  cod("23_sql.py", "scd"), saida("23_sql", "scd"),
  "A linha de junho sumiu, porque repetia SP. Para saber o estado na data da venda, junte com `venda >= valido_de AND (venda < valido_ate OR valido_ate IS NULL)`."))
-mais("sql",
-("A ordem em que o banco executa",
- "Você escreve `SELECT` primeiro, mas ele é quase o último a rodar. Isso explica metade dos erros:",
- tabela(("Passo", "Cláusula", "Consequência"), [("1", "`FROM` e `JOIN`", "Filtro no `ON` e no `WHERE` não são a mesma coisa em `LEFT JOIN`"), ("2", "`WHERE`", "Não conhece apelidos nem agregações"), ("3", "`GROUP BY`", "Depois daqui, só colunas do grupo e agregações"), ("4", "`HAVING`", "Filtra grupos"), ("5", "Funções de janela", "Por isso não cabem no `WHERE`"), ("6", "`QUALIFY`", "Filtra janelas, onde existe"), ("7", "`DISTINCT`, `ORDER BY`, `LIMIT`", "Aqui o apelido já vale")])),
-("Athena e Redshift não falam igual",
- tabela(("Quero", "Athena", "Redshift"), [("Somar dias", "`date_add('day', 7, d)`", "`dateadd(day, 7, d)`"), ("Diferença", "`date_diff('day', a, b)`", "`datediff(day, a, b)`"), ("Filtrar janela", "Subconsulta", "`QUALIFY`"), ("Juntar textos do grupo", "`listagg(x, ',') WITHIN GROUP (ORDER BY x)` ou `array_join(array_agg(x), ',')`", "`LISTAGG(x, ',') WITHIN GROUP (ORDER BY x)`"), ("Abrir uma lista", "`CROSS JOIN UNNEST(itens) AS t(i)`", "`FROM pedidos p, p.itens i`, ou `UNNEST(p.itens)` no `FROM`"), ("Campo de JSON", "`json_extract_scalar(j, '$.a')`", "Coluna `SUPER`: `j.a`"), ("Contagem aproximada", "`approx_distinct(x)`", "`APPROXIMATE COUNT(DISTINCT x)`")]),
- "Na prova, a sintaxe denuncia o serviço. `DISTKEY`, `SORTKEY` ou `QUALIFY` é Redshift; `WITH (format = 'PARQUET')` ou `approx_distinct` é Athena. `LISTAGG` e `UNNEST` existem nos dois e não decidem nada."))
+mais("sql")                                                             # tudo em profundo/23-sql.md
 # ---------------------------------------------------------------- 24
 ex("diagnostico",
 ("Caso real: a falha estava longe do sintoma",
@@ -154,9 +112,4 @@ ex("diagnostico",
  "Uma investigação completa, do sintoma à causa. Cada passo elimina metade das possibilidades.",
  linha([("8h05", "O painel mostra zero", "e não um erro: a consulta rodou", "bad"), ("8h10", "Athena direto", "zero linhas para hoje, normal para ontem", "proc"), ("8h15", "S3", "os arquivos de hoje estão lá", "store"), ("8h20", "Catálogo", "a partição de hoje não existe", "gov"), ("8h25", "Orquestrador", "o crawler das 7h falhou por permissão", "bad")]),
  "**Conserto de agora:** `ALTER TABLE ... ADD PARTITION`. **Conserto de verdade:** projeção de partições, que dispensa o crawler, e um alarme de atualidade, que avisaria às 7h10 em vez de às 8h05."))
-mais("diagnostico",
-("Onde olhar primeiro",
- tabela(("Serviço", "Primeiro lugar", "O que procurar"), [("Glue", "Métricas do job e Spark UI", "Uma tarefa muito mais longa que as outras, memória que passa de 50% e continua subindo"), ("Athena", "Dados lidos e tempo de planejamento", "Planejamento longo: partições ou arquivos demais"), ("Redshift", "`SYS_QUERY_HISTORY`", "Fila alta: concorrência. Execução alta: plano"), ("Kinesis", "`GetRecords.IteratorAgeMilliseconds`", "Subindo em linha reta: o consumidor não acompanha"), ("Lambda", "`Throttles`, `Duration` e `Errors`", "Duração encostada no limite, ou recusas por concorrência"), ("Step Functions", "Histórico da execução", "O primeiro estado vermelho, e a entrada que ele recebeu")])),
-("Quando a nova tentativa piora tudo",
- "Um serviço fica lento, todos os clientes repetem ao mesmo tempo, e o serviço cai de vez. O nome disso é **tempestade de tentativas**. Três defesas, que funcionam juntas:",
- lista("**Espera crescente com sorteio:** os clientes param de bater todos no mesmo instante.", "**Limite de tentativas e DLQ:** depois de algumas, guarda e segue.", "**Fila no meio:** o consumidor puxa no ritmo que aguenta, em vez de ser atropelado.")))
+mais("diagnostico")                                                     # tudo em profundo/24-diagnostico.md
